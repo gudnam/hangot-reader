@@ -8,9 +8,12 @@ const positionKey = 'hangot.reader.position'
 const saveStatus = $('#save-status')
 const heightSlider = $('#height')
 const rateButtons = document.querySelectorAll('[data-rate]')
+const motionButtons = document.querySelectorAll('[data-motion]')
 let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
 let held = '', timer, original = ''
 let canSavePosition = false
+let motionMode = 'instant', motion, repeating = false
+const repeatInterval = () => 250 / rate
 
 function restoreSettings() {
   try {
@@ -20,6 +23,7 @@ function restoreSettings() {
       font = saved.font
     }
     if ([1, 2, 3].includes(saved.rate)) rate = saved.rate
+    if (saved.motionMode === 'smooth') motionMode = 'smooth'
     if (Number.isInteger(saved.height) && saved.height >= heightSlider.min && saved.height <= heightSlider.max) {
       heightSlider.value = saved.height
     }
@@ -30,7 +34,7 @@ function restoreSettings() {
 
 function saveSettings() {
   try {
-    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate}))
+    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode}))
   } catch {
     // Reading and adjustments still work when the browser blocks storage.
   }
@@ -108,7 +112,7 @@ function load(text, position) {
   center()
 }
 
-function center() {
+function center({moving = false} = {}) {
   const {node,positions,offset} = lines[row]
   const [start,end] = positions[column]
   range.setStart(node,start)
@@ -118,10 +122,32 @@ function center() {
   const origin = paper.getBoundingClientRect()
   const x = origin.left - box.left - box.width/2
   const y = origin.top - box.top - box.height/2
-  paper.style.transform = 'translate('+x+'px,'+y+'px)'
+  placePaper(x, y, moving && motionMode === 'smooth')
   mark.style.cssText = 'width:'+Math.max(box.width,font*.32)+'px;height:'+font*1.12+'px;font-size:'+font+'px'
   $('#label').textContent = (original ? '' : '예시 · ') + (row+1)+' / '+lines.length+'줄'
   $('progress').value = (offset+column+1)/count
+}
+
+function placePaper(x, y, animate) {
+  // Read the visible position before cancelling an interrupted step.
+  const from = animate ? getComputedStyle(paper).transform : null
+  motion?.cancel()
+  motion = null
+  paper.style.transform = `translate(${x}px, ${y}px)`
+  if (animate) {
+    const current = new DOMMatrix(from)
+    const dx = current.m41 - x
+    const dy = current.m42 - y
+    const jump = Math.abs(dx) > font * 4 || Math.abs(dy) > font * 3
+    // A long line can be many screens wide. Bring the new line in locally.
+    const startFrame = jump
+      ? {transform: `translate(${x}px, ${y + Math.sign(dy) * font * .55}px)`, opacity: .35}
+      : {transform: from, opacity: 1}
+    motion = paper.animate([startFrame, {transform: paper.style.transform, opacity: 1}], {
+      duration: repeating ? repeatInterval() : 145,
+      easing: repeating && !jump ? 'linear' : 'cubic-bezier(.2, .65, .3, 1)'
+    })
+  }
 }
 
 function move(key) {
@@ -139,17 +165,24 @@ function move(key) {
     row = next
     column = 0
   }
-  center()
+  center({moving: true})
   savePosition()
 }
 
 function stop() {
   clearTimeout(timer)
   held = ''
+  // On release, finish only the current repeat without coasting to another letter.
+  if (repeating && motion?.playState === 'running') {
+    const remaining = motion.effect.getTiming().duration - motion.currentTime
+    if (remaining > 70) motion.updatePlaybackRate(remaining / 70)
+  }
+  repeating = false
 }
 function repeat() {
+  repeating = true
   move(held)
-  if (held) timer = setTimeout(repeat, 250/rate)
+  if (held) timer = setTimeout(repeat, repeatInterval())
 }
 window.addEventListener('keydown', event => {
   if (dialog.open || event.altKey || event.metaKey || event.ctrlKey || !event.key.startsWith('Arrow')) return
@@ -165,6 +198,19 @@ window.addEventListener('blur',stop)
 document.addEventListener('visibilitychange',stop)
 window.addEventListener('resize',center)
 
+function updateMotion() {
+  for (const button of motionButtons) {
+    button.setAttribute('aria-pressed', button.dataset.motion === motionMode)
+  }
+}
+for (const button of motionButtons) {
+  button.onclick = () => {
+    motionMode = button.dataset.motion
+    if (motionMode === 'instant') motion?.cancel()
+    updateMotion()
+    saveSettings()
+  }
+}
 function updateRate() {
   for (const button of rateButtons) {
     button.setAttribute('aria-pressed', Number(button.dataset.rate) === rate)
@@ -198,6 +244,7 @@ heightSlider.oninput = () => {
   saveSettings()
 }
 restoreSettings()
+updateMotion()
 updateFont()
 updateRate()
 updateHeight()
