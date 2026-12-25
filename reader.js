@@ -9,6 +9,9 @@ const saveStatus = $('#save-status')
 const heightSlider = $('#height')
 const rateButtons = document.querySelectorAll('[data-rate]')
 const motionButtons = document.querySelectorAll('[data-motion]')
+const initialsButton = $('#initials')
+const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
+let initialsOnly = false
 let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
 let held = '', timer, original = ''
 let canSavePosition = false
@@ -24,6 +27,7 @@ function restoreSettings() {
     }
     if ([1, 2, 3].includes(saved.rate)) rate = saved.rate
     if (saved.motionMode === 'smooth') motionMode = 'smooth'
+    initialsOnly = saved.initialsOnly === true
     if (Number.isInteger(saved.height) && saved.height >= heightSlider.min && saved.height <= heightSlider.max) {
       heightSlider.value = saved.height
     }
@@ -34,7 +38,7 @@ function restoreSettings() {
 
 function saveSettings() {
   try {
-    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode}))
+    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode, initialsOnly}))
   } catch {
     // Reading and adjustments still work when the browser blocks storage.
   }
@@ -87,20 +91,38 @@ function restoreReading() {
   }
 }
 
+function displayText(source) {
+  if (!initialsOnly) return source
+  // Each initial covers 21 vowels and 28 possible final consonant states.
+  return source.replace(/[가-힣]/g, syllable =>
+    initials[Math.floor((syllable.charCodeAt(0) - 0xac00) / (21 * 28))])
+}
+
+initialsButton.onclick = () => {
+  stop()
+  initialsOnly = !initialsOnly
+  initialsButton.setAttribute('aria-pressed', initialsOnly)
+  for (const {node, source} of lines) node.data = displayText(source)
+  center()
+  saveSettings()
+}
+
 function load(text, position) {
   const fragment = document.createDocumentFragment()
   lines = []
   count = row = column = 0
   for (const raw of text.split(/\r\n?|\n/)) {
+    // Compose decomposed Hangul before indexing so each initial keeps the same offsets.
+    const source = raw.replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     const line = document.createElement('div')
-    const node = document.createTextNode(raw || '\u200b')
+    const node = document.createTextNode(displayText(source) || '\u200b')
     line.append(node)
     fragment.append(line)
     const positions = []
-    for (const {segment,index} of segmenter.segment(raw)) {
+    for (const {segment,index} of segmenter.segment(source)) {
       if (/\S/u.test(segment)) positions.push([index,index+segment.length])
     }
-    if (positions.length) lines.push({node,positions,offset:count})
+    if (positions.length) lines.push({node,source,positions,offset:count})
     count += positions.length
   }
   paper.replaceChildren(fragment)
@@ -244,6 +266,7 @@ heightSlider.oninput = () => {
   saveSettings()
 }
 restoreSettings()
+initialsButton.setAttribute('aria-pressed', initialsOnly)
 updateMotion()
 updateFont()
 updateRate()
