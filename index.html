@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>한곳 — 시선 고정 리더</title>
+<link rel="stylesheet" href="style.css">
+<header>
+  <strong><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#e95830" stroke="none"/><path d="M8 15v-5h5m10 0h5v5M8 21v5h5m10 0h5v-5" stroke="white"/><circle cx="18" cy="18" r="3" fill="white" stroke="none"/></svg>한곳</strong>
+  <button id="edit"><svg viewBox="0 0 24 24"><path d="M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9M10 14l1-4 8-8 3 3-8 8z"/></svg>텍스트 입력</button>
+  <button id="full" aria-label="전체 화면 전환" title="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+</header>
+<main aria-label="읽기 영역"><div id="paper"></div><div id="mark"></div></main>
+<footer>
+  <div id="save-status" role="status"></div>
+  <div id="help"><kbd>←</kbd><kbd>→</kbd> 글자 이동 <kbd>↑</kbd><kbd>↓</kbd> 줄 이동 <span>길게 눌러 연속 읽기</span></div>
+  <div class="bar">
+    <button id="minus" aria-label="글자 작게">−</button><output id="size">56px</output><button id="plus" aria-label="글자 크게">+</button>
+    <i></i>
+    <label class="position-control"><span>시선 높이</span><input id="height" type="range" min="15" max="85" value="50" aria-label="시선 고정 높이" title="시선 고정 높이"></label>
+    <i></i>
+    <button data-rate="1" aria-pressed="true">×1</button><button data-rate="2" aria-pressed="false">×2</button><button data-rate="3" aria-pressed="false">×3</button>
+  </div>
+</footer>
+<aside><span id="label"></span><progress value="0" max="1"></progress></aside>
+<dialog>
+  <form>
+    <h2>텍스트 입력</h2>
+    <textarea aria-label="읽을 글" placeholder="여기에 읽고 싶은 글을 붙여넣으세요." autofocus></textarea>
+    <div><button type="button" id="cancel">취소</button><button id="start">읽기 시작</button></div>
+  </form>
+</dialog>
+<script src="reader.js"></script>
+</html>

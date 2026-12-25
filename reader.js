@@ -1,0 +1,232 @@
+const $ = selector => document.querySelector(selector)
+const paper = $('#paper'), mark = $('#mark'), dialog = $('dialog'), input = $('textarea')
+const segmenter = new Intl.Segmenter('ko', {granularity:'grapheme'})
+const range = document.createRange()
+const settingsKey = 'hangot.reader.settings'
+const textKey = 'hangot.reader.text'
+const positionKey = 'hangot.reader.position'
+const saveStatus = $('#save-status')
+const heightSlider = $('#height')
+const rateButtons = document.querySelectorAll('[data-rate]')
+let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
+let held = '', timer, original = ''
+let canSavePosition = false
+
+function restoreSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey))
+    if (!saved) return
+    if (Number.isInteger(saved.font) && saved.font >= 24 && saved.font <= 112 && saved.font % 4 === 0) {
+      font = saved.font
+    }
+    if ([1, 2, 3].includes(saved.rate)) rate = saved.rate
+    if (Number.isInteger(saved.height) && saved.height >= heightSlider.min && saved.height <= heightSlider.max) {
+      heightSlider.value = saved.height
+    }
+  } catch {
+    // Keep the defaults if storage is unavailable or the saved data is unreadable.
+  }
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate}))
+  } catch {
+    // Reading and adjustments still work when the browser blocks storage.
+  }
+}
+
+function savePosition() {
+  if (!canSavePosition) return
+  try {
+    localStorage.setItem(positionKey, JSON.stringify({row, column}))
+  } catch {
+    canSavePosition = false
+    saveStatus.textContent = '읽던 위치를 저장할 수 없어요.'
+  }
+}
+
+function saveReading() {
+  try {
+    localStorage.setItem(textKey, original)
+    canSavePosition = true
+    saveStatus.textContent = ''
+    savePosition()
+  } catch {
+    canSavePosition = false
+    saveStatus.textContent = '이 브라우저에 글과 위치를 저장할 수 없어요.'
+  }
+}
+
+// A different text opened in another tab owns the saved position now.
+window.addEventListener('storage', event => {
+  if (canSavePosition && (event.key === textKey || event.key === null)) {
+    canSavePosition = false
+    saveStatus.textContent = '다른 탭에서 저장한 글이 바뀌어 이 탭의 위치 저장을 멈췄어요.'
+  }
+})
+
+function restoreReading() {
+  let position
+  try {
+    original = localStorage.getItem(textKey) || ''
+    position = JSON.parse(localStorage.getItem(positionKey))
+  } catch {
+    // A damaged bookmark should not prevent loading readable text.
+  }
+  if (original.trim()) {
+    canSavePosition = true
+    load(original, position)
+  } else {
+    original = ''
+    load('창가에 햇살이 머물고\n커피 향이 방 안에 번진다.\n한 글자씩 천천히 읽다 보면\n어느새 마음이 고요해진다.\n오늘은 조금 느려도 좋다.', {row: 2, column: 4})
+  }
+}
+
+function load(text, position) {
+  const fragment = document.createDocumentFragment()
+  lines = []
+  count = row = column = 0
+  for (const raw of text.split(/\r\n?|\n/)) {
+    const line = document.createElement('div')
+    const node = document.createTextNode(raw || '\u200b')
+    line.append(node)
+    fragment.append(line)
+    const positions = []
+    for (const {segment,index} of segmenter.segment(raw)) {
+      if (/\S/u.test(segment)) positions.push([index,index+segment.length])
+    }
+    if (positions.length) lines.push({node,positions,offset:count})
+    count += positions.length
+  }
+  paper.replaceChildren(fragment)
+  if (Number.isInteger(position?.row) && Number.isInteger(position.column) &&
+      lines[position.row]?.positions[position.column]) {
+    row = position.row
+    column = position.column
+  }
+  center()
+}
+
+function center() {
+  const {node,positions,offset} = lines[row]
+  const [start,end] = positions[column]
+  range.setStart(node,start)
+  range.setEnd(node,end)
+  // Measure within the paper. Both layers share the same anchor in the reading area.
+  const box = range.getBoundingClientRect()
+  const origin = paper.getBoundingClientRect()
+  const x = origin.left - box.left - box.width/2
+  const y = origin.top - box.top - box.height/2
+  paper.style.transform = 'translate('+x+'px,'+y+'px)'
+  mark.style.cssText = 'width:'+Math.max(box.width,font*.32)+'px;height:'+font*1.12+'px;font-size:'+font+'px'
+  $('#label').textContent = (original ? '' : '예시 · ') + (row+1)+' / '+lines.length+'줄'
+  $('progress').value = (offset+column+1)/count
+}
+
+function move(key) {
+  if (key === 'ArrowRight') {
+    if (column+1 < lines[row].positions.length) column++
+    else if (row+1 < lines.length) { row++; column = 0 }
+    else return stop()
+  } else if (key === 'ArrowLeft') {
+    if (column) column--
+    else if (row) column = lines[--row].positions.length-1
+    else return stop()
+  } else {
+    const next = row + (key === 'ArrowDown' ? 1 : -1)
+    if (!lines[next]) return stop()
+    row = next
+    column = 0
+  }
+  center()
+  savePosition()
+}
+
+function stop() {
+  clearTimeout(timer)
+  held = ''
+}
+function repeat() {
+  move(held)
+  if (held) timer = setTimeout(repeat, 250/rate)
+}
+window.addEventListener('keydown', event => {
+  if (dialog.open || event.altKey || event.metaKey || event.ctrlKey || !event.key.startsWith('Arrow')) return
+  event.preventDefault()
+  if (event.repeat) return
+  stop()
+  held = event.key
+  move(held)
+  if (held) timer = setTimeout(repeat,350)
+})
+window.addEventListener('keyup', e => { if (e.key === held) stop() })
+window.addEventListener('blur',stop)
+document.addEventListener('visibilitychange',stop)
+window.addEventListener('resize',center)
+
+function updateRate() {
+  for (const button of rateButtons) {
+    button.setAttribute('aria-pressed', Number(button.dataset.rate) === rate)
+  }
+}
+for (const button of rateButtons) {
+  button.onclick = () => {
+    rate = Number(button.dataset.rate)
+    updateRate()
+    saveSettings()
+  }
+}
+function updateFont() {
+  $('#minus').disabled = font <= 24
+  $('#plus').disabled = font >= 112
+  $('#size').textContent = paper.style.fontSize = font+'px'
+}
+function resize(delta) {
+  font += delta
+  updateFont()
+  center()
+  saveSettings()
+}
+$('#minus').onclick = () => resize(-4)
+$('#plus').onclick = () => resize(4)
+function updateHeight() {
+  $('main').style.setProperty('--focus-height', heightSlider.value + '%')
+}
+heightSlider.oninput = () => {
+  updateHeight()
+  saveSettings()
+}
+restoreSettings()
+updateFont()
+updateRate()
+updateHeight()
+$('#full').hidden = !document.fullscreenEnabled
+$('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+
+function edit(value) {
+  stop()
+  input.value = value
+  input.oninput()
+  dialog.showModal()
+  input.select()
+}
+input.oninput = () => { $('#start').disabled = !input.value.trim() }
+$('#edit').onclick = () => edit(original)
+$('#cancel').onclick = () => dialog.close()
+$('form').onsubmit = event => {
+  event.preventDefault()
+  if (!input.value.trim()) return
+  original = input.value
+  dialog.close()
+  load(original)
+  saveReading()
+}
+document.addEventListener('paste', event => {
+  if (dialog.open) return
+  const text = event.clipboardData.getData('text/plain')
+  if (text.trim()) { event.preventDefault(); edit(text) }
+})
+
+restoreReading()
+document.fonts.ready.then(center)
