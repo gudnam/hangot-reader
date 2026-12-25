@@ -3,10 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>한곳 — 시선 고정 리더</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=initials-2">
 <header>
   <strong><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#e95830" stroke="none"/><path d="M8 15v-5h5m10 0h5v5M8 21v5h5m10 0h5v-5" stroke="white"/><circle cx="18" cy="18" r="3" fill="white" stroke="none"/></svg>한곳</strong>
-  <button id="initials" aria-pressed="false">초성 모드</button>
   <button id="edit"><svg viewBox="0 0 24 24"><path d="M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9M10 14l1-4 8-8 3 3-8 8z"/></svg>텍스트 입력</button>
   <button id="full" aria-label="전체 화면 전환" title="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
 </header>
@@ -21,9 +20,13 @@
     <i></i>
     <button data-rate="1" aria-pressed="true">×1</button><button data-rate="2" aria-pressed="false">×2</button><button data-rate="3" aria-pressed="false">×3</button>
     <i class="motion-divider"></i>
-    <div class="motion-options" role="group" aria-label="이동 방식">
-      <button data-motion="instant" aria-pressed="true">바로 이동</button>
-      <button data-motion="smooth" aria-pressed="false">부드럽게</button>
+    <div class="reading-options">
+      <div class="motion-options" role="group" aria-label="이동 방식">
+        <button data-motion="instant" aria-pressed="true">바로 이동</button>
+        <button data-motion="smooth" aria-pressed="false">부드럽게</button>
+      </div>
+      <i></i>
+      <button type="button" id="initials" aria-pressed="false" aria-controls="paper">초성 모드</button>
     </div>
   </div>
 </footer>
@@ -35,5 +38,5 @@
     <div><button type="button" id="cancel">취소</button><button id="start">읽기 시작</button></div>
   </form>
 </dialog>
-<script src="reader.js"></script>
+<script src="reader.js?v=initials-2"></script>
 </html>
