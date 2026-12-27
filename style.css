@@ -25,12 +25,12 @@ kbd:nth-child(3),#help span{margin-left:13px}
 .bar button:hover{background:#f7f6f2}
 .bar button[aria-pressed=true]{background:var(--ink);color:white}
 .reading-options{display:flex;align-items:center;gap:3px}
-#edit,#smooth,#initials{width:84px;padding:0;font-size:15px;white-space:nowrap}
+#edit,#smooth,#clean,#initials{width:84px;padding:0;font-size:15px;white-space:nowrap}
 #minus,#plus{font-size:23px;font-weight:400;min-width:34px;width:34px;padding:0}
 output{width:46px;font-variant-numeric:tabular-nums}
 i{height:24px;width:1px;background:var(--edge);margin:0 9px}
 .position-control{display:flex;align-items:center;gap:8px;color:#696b64;font-size:12px;white-space:nowrap}
-.position-control input{width:clamp(120px,100vw - 780px,166px);margin:0;accent-color:var(--accent);cursor:pointer}
+.position-control input{width:clamp(120px,100vw - 864px,166px);margin:0;accent-color:var(--accent);cursor:pointer}
 aside{position:fixed;bottom:44px;left:3%;gap:12px;font-size:14px;color:#64665d}
 progress{appearance:none;width:90px;height:4px;border:none;background:var(--edge);border-radius:4px;overflow:hidden}
 progress::-webkit-progress-bar{background:var(--edge)}
@@ -45,12 +45,12 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 @media(max-height:550px){#help,aside{display:none}footer{bottom:4px}main{bottom:66px}}
 [hidden]{display:none}@media(min-height:551px){main{bottom:128px}}
 @media(max-width:1380px){aside progress{display:none}}
-@media(max-width:1160px){aside{display:none}}
-@media(max-width:900px){
+@media(max-width:1240px){aside{display:none}}
+@media(max-width:960px){
   .bar{width:min(360px,96vw);flex-wrap:wrap;justify-content:center}
   .motion-divider,#help{display:none}
   .reading-options{width:100%;border-top:1px solid var(--edge);padding-top:4px}
-  #edit,#smooth,#initials{flex:1 1 0;font-size:14px;height:36px}
+  #edit,#smooth,#clean,#initials{flex:1 1 0;font-size:14px;height:36px}
   #full{min-width:34px;width:34px;height:36px}
   .position-control{flex:1;min-width:0}
   .position-control span{display:none}
@@ -61,7 +61,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
   output{width:42px;font-size:14px}
   footer{bottom:10px}
 }
-@media(max-width:900px) and (max-height:550px){main{bottom:118px}}
+@media(max-width:960px) and (max-height:550px){main{bottom:118px}}
 @media(max-width:350px){.bar{column-gap:1px}}
 #camera{width:auto;font-size:15px;padding:0 12px}
 #camera[aria-pressed=true]{background:var(--ink);color:white}
@@ -80,7 +80,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 #countdown{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#22231df5;color:white;border-radius:50%;width:112px;text-align:center;font:700 68px/112px Reader,sans-serif;box-shadow:0 0 0 4px #ed5038,0 8px 30px #0003;pointer-events:none}
 #cameraNotice:not(:empty){position:fixed;top:20%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;width:max-content;max-width:90%;line-height:1.5}
 @media(max-width:1020px){#camera span{display:none}#camera{padding:0;width:40px;min-width:36px}}
-@media(max-width:900px){
+@media(max-width:960px){
   .camera-dock{bottom:124px}
 }
 @media(max-height:550px){#selfie{height:80px}}

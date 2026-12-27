@@ -9,6 +9,8 @@ const saveStatus = $('#save-status')
 const heightSlider = $('#height')
 const rateButtons = document.querySelectorAll('[data-rate]')
 const smoothButton = $('#smooth')
+const cleanButton = $('#clean')
+let clean = false
 const initialsButton = $('#initials')
 const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
 let initialsOnly = false
@@ -28,6 +30,7 @@ function restoreSettings() {
     }
     if ([1, 2, 3].includes(saved.rate)) rate = saved.rate
     if (saved.motionMode === 'smooth') motionMode = 'smooth'
+    clean = saved.clean === true
     initialsOnly = saved.initialsOnly === true
     if (Number.isInteger(saved.height) && saved.height >= heightSlider.min && saved.height <= heightSlider.max) {
       heightSlider.value = saved.height
@@ -39,7 +42,7 @@ function restoreSettings() {
 
 function saveSettings() {
   try {
-    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode, initialsOnly}))
+    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode, initialsOnly, clean}))
   } catch {
     // Reading and adjustments still work when the browser blocks storage.
   }
@@ -48,7 +51,7 @@ function saveSettings() {
 function savePosition() {
   if (!canSavePosition) return
   try {
-    localStorage.setItem(positionKey, JSON.stringify({row, column}))
+    localStorage.setItem(positionKey, JSON.stringify(bookmark()))
   } catch {
     canSavePosition = false
     saveStatus.textContent = '읽던 위치를 저장할 수 없어요.'
@@ -119,13 +122,30 @@ initialsButton.onclick = () => {
   saveSettings()
 }
 
+// Anchor to the original line and character even when a number-only line disappears.
+function bookmark() {
+  const current = lines[row]
+  if (!current) return null
+  return {lineIndex:current.lineIndex, index:current.prefixLength + current.positions[column][0]}
+}
+
+cleanButton.onclick = () => {
+  releaseKeys()
+  clean = !clean
+  cleanButton.setAttribute('aria-pressed', clean)
+  if (original) load(original, bookmark())
+  saveSettings()
+  savePosition()
+}
+
 function load(text, position) {
   const fragment = document.createDocumentFragment()
   lines = []
   count = row = column = 0
-  for (const raw of text.split(/\r\n?|\n/)) {
+  for (const [lineIndex, raw] of text.split(/\r\n?|\n/).entries()) {
     // Compose decomposed Hangul before indexing so each initial keeps the same offsets.
-    const source = raw.replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
+    const prefixLength = clean ? (raw.match(/^\d+\s*/u)?.[0].length ?? 0) : 0
+    const source = raw.slice(prefixLength).replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     const line = document.createElement('div')
     const node = document.createTextNode(displayText(source) || '\u200b')
     line.append(node)
@@ -134,11 +154,18 @@ function load(text, position) {
     for (const {segment,index} of segmenter.segment(source)) {
       if (/\S/u.test(segment)) positions.push([index,index+segment.length])
     }
-    if (positions.length) lines.push({node,source,positions,offset:count})
+    if (positions.length) lines.push({node,source,positions,offset:count,lineIndex,prefixLength})
     count += positions.length
   }
   paper.replaceChildren(fragment)
-  if (Number.isInteger(position?.row) && Number.isInteger(position.column) &&
+  if (lines.length && Number.isInteger(position?.lineIndex) && Number.isInteger(position.index)) {
+    const next = lines.findIndex(line => line.lineIndex >= position.lineIndex)
+    row = next < 0 ? lines.length - 1 : next
+    const current = lines[row]
+    if (current.lineIndex === position.lineIndex) {
+      column = Math.max(0, current.positions.findIndex(([start]) => start + current.prefixLength >= position.index))
+    }
+  } else if (Number.isInteger(position?.row) && Number.isInteger(position.column) &&
       lines[position.row]?.positions[position.column]) {
     row = position.row
     column = position.column
@@ -147,6 +174,12 @@ function load(text, position) {
 }
 
 function center({moving = false} = {}) {
+  mark.hidden = !lines.length
+  if (!lines.length) {
+    $('#label').textContent = '0줄'
+    $('progress').value = 0
+    return
+  }
   const {node,positions,offset} = lines[row]
   const [start,end] = positions[column]
   range.setStart(node,start)
@@ -185,6 +218,7 @@ function placePaper(x, y, animate) {
 }
 
 function move(key) {
+  if (!lines.length) return stop()
   if (key === 'ArrowRight') {
     if (column+1 < lines[row].positions.length) column++
     else if (row+1 < lines.length) { row++; column = 0 }
@@ -303,6 +337,7 @@ heightSlider.oninput = () => {
   saveSettings()
 }
 restoreSettings()
+cleanButton.setAttribute('aria-pressed', clean)
 initialsButton.setAttribute('aria-pressed', initialsOnly)
 updateMotion()
 updateFont()
