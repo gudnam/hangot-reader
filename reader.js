@@ -1,5 +1,5 @@
 const $ = selector => document.querySelector(selector)
-const paper = $('#paper'), mark = $('#mark'), dialog = $('dialog'), input = $('textarea')
+const paper = $('#paper'), mark = $('#mark'), dialog = $('#editor'), input = $('textarea')
 const segmenter = new Intl.Segmenter('ko', {granularity:'grapheme'})
 const range = document.createRange()
 const settingsKey = 'hangot.reader.settings'
@@ -219,6 +219,7 @@ function repeat() {
   if (held) timer = setTimeout(repeat, repeatInterval())
 }
 window.addEventListener('keydown', event => {
+  if ($('#review').open) return
   if (event.code === 'Space' && initialsOnly && !dialog.open && !event.isComposing &&
       !event.altKey && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
@@ -324,9 +325,25 @@ $('form').onsubmit = event => {
   saveReading()
 }
 document.addEventListener('paste', event => {
-  if (dialog.open) return
+  if (dialog.open || $('#review').open) return
   const text = event.clipboardData.getData('text/plain')
   if (text.trim()) { event.preventDefault(); edit(text) }
+})
+
+// Swipe the page in the direction the text should travel.
+const readingArea = $('main')
+let touchStart
+readingArea.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' && e.isPrimary) touchStart = e
+})
+readingArea.addEventListener('pointercancel', () => { touchStart = null })
+readingArea.addEventListener('pointerup', e => {
+  if (touchStart?.pointerId !== e.pointerId) return
+  const dx = e.clientX - touchStart.clientX, dy = e.clientY - touchStart.clientY
+  touchStart = null
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return
+  if (Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 'ArrowRight' : 'ArrowLeft')
+  else move(dy < 0 ? 'ArrowDown' : 'ArrowUp')
 })
 
 restoreReading()

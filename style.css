@@ -67,3 +67,32 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 }
 @media(max-width:900px) and (max-height:550px){main{inset:118px 0}}
 @media(max-width:350px){.bar{column-gap:1px}.bar output{width:45px;font-size:14px}}
+#camera{width:auto;font-size:15px;padding:0 12px}
+#camera[aria-pressed=true]{background:var(--ink);color:white}
+#camera svg{flex:none}
+#preview{position:fixed;bottom:138px;right:2%;width:clamp(112px,15vw,190px);border-radius:16px;overflow:hidden;background:#171816;box-shadow:0 3px 18px #0002}
+#selfie{display:block;width:100%;height:clamp(95px,23dvh,240px);object-fit:cover;transform:scaleX(-1)}
+#record{width:100%;border:0;border-radius:0;background:#242620;color:white;font-size:14px;gap:6px;font-variant-numeric:tabular-nums}
+#record::before{content:"";width:12px;height:12px;background:#ff513f;border-radius:50%}
+#record.recording{background:#bd3027}
+#record.recording::before{border-radius:2px;background:white}
+#cameraNotice:not(:empty){position:fixed;top:20%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;width:max-content;max-width:90%;line-height:1.5}
+#lastClip{position:fixed;right:2%;bottom:91px;height:38px;padding:0 12px;font-size:14px}
+#review{width:min(460px,94vw);padding:20px}
+#movie{width:100%;max-height:53dvh;background:black;border-radius:12px}
+#review p{font-size:14px;color:#65665e}
+#review div{display:flex;gap:8px;justify-content:flex-end}
+#review button,#download{padding:0 12px}
+#download{display:flex;align-items:center;font-weight:600;font-size:15px;background:var(--ink);color:white;text-decoration:none;border-radius:12px}
+@media(max-width:1020px){#camera span{display:none}#camera{padding:0;width:40px;min-width:36px}}
+@media(max-width:900px){
+  #preview{bottom:124px}
+  body:has(#lastClip:not([hidden])) #preview{bottom:166px}
+  #lastClip{bottom:122px}
+  #camera{height:36px}
+  .reading-options button,#initials{padding-inline:5px}
+  #initials{gap:5px}
+  main{touch-action:none}
+}
+@media(max-width:350px){#initials::after{width:9px;height:9px;background:#bbb}#initials[aria-pressed=true]::after{background:var(--accent)}}
+@media(max-height:550px){#selfie{height:80px}#movie{max-height:35dvh}}

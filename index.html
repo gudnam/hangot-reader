@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>한곳 — 시선 고정 리더</title>
-<link rel="stylesheet" href="style.css?v=initials-2">
+<link rel="stylesheet" href="style.css?v=camera1">
 <header>
   <strong><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#e95830" stroke="none"/><path d="M8 15v-5h5m10 0h5v5M8 21v5h5m10 0h5v-5" stroke="white"/><circle cx="18" cy="18" r="3" fill="white" stroke="none"/></svg>한곳</strong>
   <button id="edit"><svg viewBox="0 0 24 24"><path d="M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9M10 14l1-4 8-8 3 3-8 8z"/></svg>텍스트 입력</button>
@@ -27,16 +27,30 @@
       </div>
       <i></i>
       <button type="button" id="initials" aria-pressed="false" aria-controls="paper" title="초성 모드에서 스페이스바를 누르는 동안 원문 보기">초성 모드</button>
+      <button id="camera" aria-label="카메라 모드" aria-pressed="false" title="카메라 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>카메라</span></button>
     </div>
   </div>
 </footer>
 <aside><span id="label"></span><progress value="0" max="1"></progress></aside>
-<dialog>
+<dialog id="editor">
   <form>
     <h2>텍스트 입력</h2>
     <textarea aria-label="읽을 글" placeholder="여기에 읽고 싶은 글을 붙여넣으세요." autofocus></textarea>
     <div><button type="button" id="cancel">취소</button><button id="start">읽기 시작</button></div>
   </form>
 </dialog>
-<script src="reader.js?v=space-preview-1"></script>
+<section id="preview" hidden aria-label="셀카 미리보기">
+  <video id="selfie" muted playsinline autoplay></video>
+  <button id="record" disabled>녹화</button>
+</section>
+<div id="cameraNotice" role="status"></div>
+<dialog id="review">
+  <h2>녹화 영상</h2>
+  <video id="movie" controls playsinline></video>
+  <p>새 녹화를 시작하거나 페이지를 닫기 전에 저장하세요.</p>
+  <div><button id="closeReview">닫기</button><a id="download">파일 저장</a><button id="share">공유</button></div>
+</dialog>
+<button id="lastClip" hidden>녹화 영상 보기</button>
+<script src="reader.js?v=camera1"></script>
+<script src="camera.js?v=camera1"></script>
 </html>
