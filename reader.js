@@ -341,6 +341,14 @@ document.addEventListener('paste', event => {
 
 // Assign each finger a role on contact. Only its own release ends that role.
 const readingArea = $('main')
+// Keep native selection and long-press menus out of the reading surface only.
+function suppressTextGesture(event) {
+  if (event.cancelable) event.preventDefault()
+}
+readingArea.addEventListener('touchstart', suppressTextGesture, {passive:false})
+readingArea.addEventListener('selectstart', suppressTextGesture)
+readingArea.addEventListener('contextmenu', suppressTextGesture)
+
 function swipeKey(touch, event) {
   const dx = event.clientX - touch.x, dy = event.clientY - touch.y
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return null

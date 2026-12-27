@@ -11,9 +11,9 @@ button{justify-content:center;gap:9px;cursor:pointer;background:white;color:inhe
 #edit,#start{padding:0 19px;background:var(--ink);color:white;border:none}
 button:hover{filter:brightness(.93)}
 button:disabled{opacity:.4;cursor:default}
-main{position:fixed;inset:92px 0;overflow:hidden;user-select:none;touch-action:none;-webkit-touch-callout:none}
+main{position:fixed;inset:92px 0;overflow:hidden;overflow:clip;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
 #paper,#mark{position:absolute;top:var(--focus-height,50%);left:50%}
-#paper{font-size:56px;line-height:1.64;white-space:pre;width:max-content;font-variant-ligatures:none}
+#paper{pointer-events:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:56px;line-height:1.64;white-space:pre;width:max-content;font-variant-ligatures:none}
 #mark{transform:translate(-50%,-50%);border-radius:.17em;background:#ff713c29;border-bottom:.065em solid var(--accent);pointer-events:none}
 footer{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;text-align:center}
 #help{justify-content:center;color:#696b64;font-size:14px;gap:5px;margin-bottom:16px}
@@ -28,9 +28,6 @@ kbd:nth-child(3),#help span{margin-left:13px}
 .reading-options,.motion-options{display:flex;align-items:center;gap:3px}
 .motion-options button{width:auto;padding:0 13px;font-size:15px;white-space:nowrap}
 #initials{width:auto;padding:0 11px;font-size:15px;white-space:nowrap}
-#initials::after{content:"";width:30px;height:18px;border-radius:10px;background:#b1b3ac radial-gradient(circle at 9px 50%,white 6px,transparent 7px)}
-#initials[aria-pressed=true]{color:#ab3518;background:#fff2eb}
-#initials[aria-pressed=true]::after{background:var(--accent) radial-gradient(circle at 21px 50%,white 6px,transparent 7px)}
 #minus,#plus{font-size:23px;font-weight:400;width:44px}
 output{width:50px;font-variant-numeric:tabular-nums}
 i{height:24px;width:1px;background:var(--edge);margin:0 9px}
@@ -92,7 +89,5 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
   #lastClip{bottom:122px}
   #camera{height:36px}
   .reading-options button,#initials{padding-inline:5px}
-  #initials{gap:5px}
 }
-@media(max-width:350px){#initials::after{width:9px;height:9px;background:#bbb}#initials[aria-pressed=true]::after{background:var(--accent)}}
 @media(max-height:550px){#selfie{height:80px}#movie{max-height:35dvh}}
