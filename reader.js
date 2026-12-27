@@ -8,7 +8,7 @@ const positionKey = 'hangot.reader.position'
 const saveStatus = $('#save-status')
 const heightSlider = $('#height')
 const rateButtons = document.querySelectorAll('[data-rate]')
-const motionButtons = document.querySelectorAll('[data-motion]')
+const smoothButton = $('#smooth')
 const initialsButton = $('#initials')
 const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
 let initialsOnly = false
@@ -261,17 +261,13 @@ document.addEventListener('visibilitychange',releaseKeys)
 window.addEventListener('resize',center)
 
 function updateMotion() {
-  for (const button of motionButtons) {
-    button.setAttribute('aria-pressed', button.dataset.motion === motionMode)
-  }
+  smoothButton.setAttribute('aria-pressed', motionMode === 'smooth')
 }
-for (const button of motionButtons) {
-  button.onclick = () => {
-    motionMode = button.dataset.motion
-    if (motionMode === 'instant') motion?.cancel()
-    updateMotion()
-    saveSettings()
-  }
+smoothButton.onclick = () => {
+  motionMode = motionMode === 'instant' ? 'smooth' : 'instant'
+  if (motionMode === 'instant') motion?.cancel()
+  updateMotion()
+  saveSettings()
 }
 function updateRate() {
   for (const button of rateButtons) {
@@ -286,6 +282,7 @@ for (const button of rateButtons) {
   }
 }
 function updateFont() {
+  $('main').style.setProperty('--focus-margin', (font * .56 + 6) + 'px')
   $('#minus').disabled = font <= 24
   $('#plus').disabled = font >= 112
   $('#size').textContent = paper.style.fontSize = font+'px'
@@ -299,7 +296,7 @@ function resize(delta) {
 $('#minus').onclick = () => resize(-4)
 $('#plus').onclick = () => resize(4)
 function updateHeight() {
-  $('main').style.setProperty('--focus-height', heightSlider.value + '%')
+  $('main').style.setProperty('--focus-ratio', heightSlider.valueAsNumber / 100)
 }
 heightSlider.oninput = () => {
   updateHeight()
