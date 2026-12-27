@@ -219,7 +219,6 @@ function repeat() {
   if (held) timer = setTimeout(repeat, repeatInterval())
 }
 window.addEventListener('keydown', event => {
-  if ($('#review').open) return
   if (event.code === 'Space' && initialsOnly && !dialog.open && !event.isComposing &&
       !event.altKey && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
@@ -334,7 +333,7 @@ $('form').onsubmit = event => {
   saveReading()
 }
 document.addEventListener('paste', event => {
-  if (dialog.open || $('#review').open) return
+  if (dialog.open) return
   const text = event.clipboardData.getData('text/plain')
   if (text.trim()) { event.preventDefault(); edit(text) }
 })

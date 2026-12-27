@@ -75,19 +75,10 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 #record.recording::before{border-radius:2px;background:white}
 #countdown{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#22231df5;color:white;border-radius:50%;width:112px;text-align:center;font:700 68px/112px Reader,sans-serif;box-shadow:0 0 0 4px #ed5038,0 8px 30px #0003;pointer-events:none}
 #cameraNotice:not(:empty){position:fixed;top:20%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;width:max-content;max-width:90%;line-height:1.5}
-#lastClip{position:fixed;left:2%;bottom:91px;height:38px;padding:0 12px;font-size:14px}
-#review{width:min(460px,94vw);padding:20px}
-#movie{width:100%;max-height:53dvh;background:black;border-radius:12px}
-#review p{font-size:14px;color:#65665e}
-#review div{display:flex;gap:8px;justify-content:flex-end}
-#review button,#download{padding:0 12px}
-#download{display:flex;align-items:center;font-weight:600;font-size:15px;background:var(--ink);color:white;text-decoration:none;border-radius:12px}
 @media(max-width:1020px){#camera span{display:none}#camera{padding:0;width:40px;min-width:36px}}
 @media(max-width:900px){
   #preview{bottom:124px}
-  body:has(#lastClip:not([hidden])) #preview{bottom:166px}
-  #lastClip{bottom:122px}
   #camera{height:36px}
   .reading-options button,#initials{padding-inline:5px}
 }
-@media(max-height:550px){#selfie{height:80px}#movie{max-height:35dvh}}
+@media(max-height:550px){#selfie{height:80px}}
