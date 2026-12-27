@@ -35,6 +35,8 @@
     stream = null
     selfie.srcObject = null
     preview.hidden = true
+    toggle.title = '카메라 모드'
+    toggle.setAttribute('aria-label', toggle.title)
     toggle.setAttribute('aria-pressed', 'false')
     notice('')
   }
@@ -60,6 +62,8 @@
           notice('카메라 또는 마이크 연결이 끊겼어요.')
         }
       }
+      toggle.title = '카메라 끄기'
+      toggle.setAttribute('aria-label', toggle.title)
       preview.hidden = false
       selfie.muted = true
       selfie.srcObject = media

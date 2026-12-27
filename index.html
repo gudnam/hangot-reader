@@ -23,11 +23,9 @@
     <button data-rate="1" aria-pressed="true">×1</button><button data-rate="2" aria-pressed="false">×2</button><button data-rate="3" aria-pressed="false">×3</button>
     <i class="motion-divider"></i>
     <div class="reading-options">
-      <button id="edit">텍스트 입력</button>
+      <button id="edit" aria-label="텍스트 입력">Edit</button>
       <button id="smooth" aria-pressed="false" title="끄면 바로 이동">부드럽게</button>
-      <i></i>
       <button type="button" id="initials" aria-pressed="false" aria-controls="paper" title="초성 모드에서 스페이스바를 누르는 동안 원문 보기">초성</button>
-      <button id="camera" aria-label="카메라 모드" aria-pressed="false" title="카메라 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>카메라</span></button>
       <button id="full" aria-label="전체 화면 전환" title="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
     </div>
   </div>
@@ -40,10 +38,13 @@
     <div><button type="button" id="cancel">취소</button><button id="start">읽기 시작</button></div>
   </form>
 </dialog>
-<section id="preview" hidden aria-label="셀카 미리보기">
-  <video id="selfie" muted playsinline autoplay></video>
-  <button id="record" aria-keyshortcuts="Control+Space" title="녹화 시작 및 중지 (Ctrl + Space)" disabled>녹화</button>
-</section>
+<div class="camera-dock">
+  <section id="preview" hidden aria-label="셀카 미리보기">
+    <video id="selfie" muted playsinline autoplay></video>
+    <button id="record" aria-keyshortcuts="Control+Space" title="녹화 시작 및 중지 (Ctrl + Space)" disabled>녹화</button>
+  </section>
+  <button id="camera" aria-controls="preview" aria-label="카메라 모드" aria-pressed="false" title="카메라 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>카메라</span></button>
+</div>
 <div id="countdown" hidden role="status" aria-label="1초 후 녹화 시작">1</div>
 <div id="cameraNotice" role="status"></div>
 <script src="reader.js?v=__APP_VERSION__"></script>
