@@ -144,7 +144,7 @@ function load(text, position) {
   count = row = column = 0
   for (const [lineIndex, raw] of text.split(/\r\n?|\n/).entries()) {
     // Compose decomposed Hangul before indexing so each initial keeps the same offsets.
-    const prefixLength = clean ? (raw.match(/^\d+\s*/u)?.[0].length ?? 0) : 0
+    const prefixLength = clean ? (raw.match(/^(?:\d+\s*)?(?:○\s*)?/u)[0].length) : 0
     const source = raw.slice(prefixLength).replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     const line = document.createElement('div')
     const node = document.createTextNode(displayText(source) || '\u200b')
