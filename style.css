@@ -68,7 +68,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 #camera[aria-pressed=true]{background:var(--ink);color:white}
 #camera svg{flex:none}
 #preview{position:fixed;bottom:138px;left:2%;width:clamp(112px,15vw,190px);border-radius:16px;overflow:hidden;background:#171816;box-shadow:0 3px 18px #0002}
-#selfie{display:block;width:100%;height:clamp(95px,23dvh,240px);object-fit:cover;transform:scaleX(-1)}
+#selfie{display:block;width:100%;height:clamp(95px,23dvh,240px);object-fit:cover}
 #record{width:100%;border:0;border-radius:0;background:#242620;color:white;font-size:14px;gap:6px;font-variant-numeric:tabular-nums}
 #record::before{content:"";width:12px;height:12px;background:#ff513f;border-radius:50%}
 #record.recording{background:#bd3027}
