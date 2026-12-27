@@ -12,6 +12,7 @@ const motionButtons = document.querySelectorAll('[data-motion]')
 const initialsButton = $('#initials')
 const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
 let initialsOnly = false
+let previewOriginal = false
 let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
 let held = '', timer, original = ''
 let canSavePosition = false
@@ -92,18 +93,29 @@ function restoreReading() {
 }
 
 function displayText(source) {
-  if (!initialsOnly) return source
+  if (!initialsOnly || previewOriginal) return source
   // Each initial covers 21 vowels and 28 possible final consonant states.
   return source.replace(/[가-힣]/g, syllable =>
     initials[Math.floor((syllable.charCodeAt(0) - 0xac00) / (21 * 28))])
 }
 
-initialsButton.onclick = () => {
-  stop()
-  initialsOnly = !initialsOnly
-  initialsButton.setAttribute('aria-pressed', initialsOnly)
+function refreshText() {
   for (const {node, source} of lines) node.data = displayText(source)
   center()
+}
+
+function endPreview() {
+  if (!previewOriginal) return
+  previewOriginal = false
+  refreshText()
+}
+
+initialsButton.onclick = () => {
+  stop()
+  previewOriginal = false
+  initialsOnly = !initialsOnly
+  initialsButton.setAttribute('aria-pressed', initialsOnly)
+  refreshText()
   saveSettings()
 }
 
@@ -207,6 +219,15 @@ function repeat() {
   if (held) timer = setTimeout(repeat, repeatInterval())
 }
 window.addEventListener('keydown', event => {
+  if (event.code === 'Space' && initialsOnly && !dialog.open && !event.isComposing &&
+      !event.altKey && !event.ctrlKey && !event.metaKey) {
+    event.preventDefault()
+    if (!event.repeat && !previewOriginal) {
+      previewOriginal = true
+      refreshText()
+    }
+    return
+  }
   if (dialog.open || event.altKey || event.metaKey || event.ctrlKey || !event.key.startsWith('Arrow')) return
   event.preventDefault()
   if (event.repeat) return
@@ -215,9 +236,19 @@ window.addEventListener('keydown', event => {
   move(held)
   if (held) timer = setTimeout(repeat,350)
 })
-window.addEventListener('keyup', e => { if (e.key === held) stop() })
-window.addEventListener('blur',stop)
-document.addEventListener('visibilitychange',stop)
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space' && previewOriginal) {
+    e.preventDefault()
+    endPreview()
+  }
+  if (e.key === held) stop()
+})
+function releaseKeys() {
+  stop()
+  endPreview()
+}
+window.addEventListener('blur',releaseKeys)
+document.addEventListener('visibilitychange',releaseKeys)
 window.addEventListener('resize',center)
 
 function updateMotion() {
@@ -275,7 +306,7 @@ $('#full').hidden = !document.fullscreenEnabled
 $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
 
 function edit(value) {
-  stop()
+  releaseKeys()
   input.value = value
   input.oninput()
   dialog.showModal()
