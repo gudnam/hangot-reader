@@ -3,6 +3,16 @@
   const record = $('#record'), review = $('#review'), movie = $('#movie')
   const share = $('#share'), download = $('#download'), lastClip = $('#lastClip')
   let stream, recorder, clock, request = 0, clip, noticeTimer
+  const countdown = $('#countdown')
+  let pendingStart = null
+
+  function cancelCountdown() {
+    if (pendingStart === null) return
+    clearTimeout(pendingStart)
+    pendingStart = null
+    countdown.hidden = true
+    record.textContent = '녹화'
+  }
 
   function notice(message) {
     clearTimeout(noticeTimer)
@@ -17,6 +27,7 @@
   }
 
   function disconnect() {
+    cancelCountdown()
     request++
     finish()
     stream?.getTracks().forEach(track => track.stop())
@@ -76,9 +87,29 @@
     }
   }
 
+  window.addEventListener('keydown', event => {
+    if (event.code !== 'Space' || !event.ctrlKey || event.metaKey || event.altKey ||
+        event.shiftKey || dialog.open || review.open || preview.hidden) return
+    event.preventDefault()
+    if (!event.repeat) record.click()
+  })
+  window.addEventListener('blur', cancelCountdown)
+  dialog.addEventListener('toggle', cancelCountdown)
+  review.addEventListener('toggle', cancelCountdown)
+
   record.onclick = () => {
     if (recorder) return finish()
-    if (!stream) return
+    if (pendingStart !== null) return cancelCountdown()
+    if (!stream || document.hidden || dialog.open || review.open) return
+    countdown.hidden = false
+    record.textContent = '취소'
+    pendingStart = setTimeout(() => {
+      cancelCountdown()
+      if (stream && !document.hidden && !dialog.open && !review.open) startRecording()
+    }, 1000)
+  }
+
+  function startRecording() {
     const chunks = []
     try {
       // Record only the original camera and microphone tracks.
@@ -120,6 +151,7 @@
   }
   window.addEventListener('pagehide', disconnect)
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelCountdown()
     if (document.hidden && recorder) finish()
   })
 })()

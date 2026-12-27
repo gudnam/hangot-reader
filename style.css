@@ -76,6 +76,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 #record::before{content:"";width:12px;height:12px;background:#ff513f;border-radius:50%}
 #record.recording{background:#bd3027}
 #record.recording::before{border-radius:2px;background:white}
+#countdown{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#22231df5;color:white;border-radius:50%;width:112px;text-align:center;font:700 68px/112px Reader,sans-serif;box-shadow:0 0 0 4px #ed5038,0 8px 30px #0003;pointer-events:none}
 #cameraNotice:not(:empty){position:fixed;top:20%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;width:max-content;max-width:90%;line-height:1.5}
 #lastClip{position:fixed;right:2%;bottom:91px;height:38px;padding:0 12px;font-size:14px}
 #review{width:min(460px,94vw);padding:20px}

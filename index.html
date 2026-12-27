@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>한곳 — 시선 고정 리더</title>
-<link rel="stylesheet" href="style.css?v=camera1">
+<link rel="stylesheet" href="style.css?v=countdown1">
 <header>
   <strong><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#e95830" stroke="none"/><path d="M8 15v-5h5m10 0h5v5M8 21v5h5m10 0h5v-5" stroke="white"/><circle cx="18" cy="18" r="3" fill="white" stroke="none"/></svg>한곳</strong>
   <button id="edit"><svg viewBox="0 0 24 24"><path d="M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9M10 14l1-4 8-8 3 3-8 8z"/></svg>텍스트 입력</button>
@@ -41,8 +41,9 @@
 </dialog>
 <section id="preview" hidden aria-label="셀카 미리보기">
   <video id="selfie" muted playsinline autoplay></video>
-  <button id="record" disabled>녹화</button>
+  <button id="record" aria-keyshortcuts="Control+Space" title="녹화 시작 및 중지 (Ctrl + Space)" disabled>녹화</button>
 </section>
+<div id="countdown" hidden role="status" aria-label="1초 후 녹화 시작">1</div>
 <div id="cameraNotice" role="status"></div>
 <dialog id="review">
   <h2>녹화 영상</h2>
@@ -52,5 +53,5 @@
 </dialog>
 <button id="lastClip" hidden>녹화 영상 보기</button>
 <script src="reader.js?v=camera1"></script>
-<script src="camera.js?v=camera1"></script>
+<script src="camera.js?v=countdown1"></script>
 </html>
