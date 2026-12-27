@@ -7,6 +7,63 @@
   const countdown = $('#countdown')
   let pendingStart = null
 
+  const dock = $('.camera-dock')
+  const panel = $('footer')
+  const positionKey = 'hangot.reader.previewPosition'
+  let position = null, drag = null
+  try {
+    const saved = JSON.parse(localStorage.getItem(positionKey))
+    if ([saved?.x, saved?.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) {
+      position = saved
+    }
+  } catch {}
+
+  // Store fractions of the available travel so rotation preserves edge alignment.
+  function travel() {
+    return {
+      x: Math.max(0, innerWidth - dock.offsetWidth - 12),
+      y: Math.max(0, panel.getBoundingClientRect().top - dock.offsetHeight - 12)
+    }
+  }
+
+  function placePreview(space = travel()) {
+    if (!position || preview.hidden) return
+    dock.style.left = 6 + position.x * space.x + 'px'
+    dock.style.top = 6 + position.y * space.y + 'px'
+    dock.style.bottom = 'auto'
+  }
+
+  selfie.addEventListener('pointerdown', event => {
+    if (drag || event.button !== 0) return
+    event.preventDefault()
+    const rect = dock.getBoundingClientRect()
+    selfie.setPointerCapture(event.pointerId)
+    drag = {id:event.pointerId, x:event.clientX - rect.left, y:event.clientY - rect.top}
+  })
+  selfie.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return
+    const space = travel()
+    const fraction = (offset, span) => span ? Math.min(1, Math.max(0, offset / span)) : 0
+    position = {
+      x: fraction(event.clientX - drag.x - 6, space.x),
+      y: fraction(event.clientY - drag.y - 6, space.y)
+    }
+    placePreview(space)
+  })
+  function finishDrag() {
+    if (!drag) return
+    drag = null
+    if (position) {
+      try { localStorage.setItem(positionKey, JSON.stringify(position)) } catch {}
+    }
+  }
+  selfie.addEventListener('lostpointercapture', finishDrag)
+  selfie.addEventListener('contextmenu', event => event.preventDefault())
+  window.addEventListener('resize', () => placePreview())
+  const layoutObserver = new ResizeObserver(() => placePreview())
+  layoutObserver.observe(panel)
+  layoutObserver.observe(dock)
+
   function cancelCountdown() {
     if (pendingStart === null) return
     clearTimeout(pendingStart)
@@ -34,7 +91,9 @@
     stream?.getTracks().forEach(track => track.stop())
     stream = null
     selfie.srcObject = null
+    finishDrag()
     preview.hidden = true
+    dock.style.left = dock.style.top = dock.style.bottom = ''
     toggle.title = '카메라 모드'
     toggle.setAttribute('aria-label', toggle.title)
     toggle.setAttribute('aria-pressed', 'false')
@@ -65,6 +124,7 @@
       toggle.title = '카메라 끄기'
       toggle.setAttribute('aria-label', toggle.title)
       preview.hidden = false
+      placePreview()
       selfie.muted = true
       selfie.srcObject = media
       await selfie.play()
