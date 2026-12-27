@@ -11,7 +11,7 @@ button{justify-content:center;gap:9px;cursor:pointer;background:white;color:inhe
 #edit,#start{padding:0 19px;background:var(--ink);color:white;border:none}
 button:hover{filter:brightness(.93)}
 button:disabled{opacity:.4;cursor:default}
-main{position:fixed;inset:92px 0;overflow:hidden;user-select:none}
+main{position:fixed;inset:92px 0;overflow:hidden;user-select:none;touch-action:none;-webkit-touch-callout:none}
 #paper,#mark{position:absolute;top:var(--focus-height,50%);left:50%}
 #paper{font-size:56px;line-height:1.64;white-space:pre;width:max-content;font-variant-ligatures:none}
 #mark{transform:translate(-50%,-50%);border-radius:.17em;background:#ff713c29;border-bottom:.065em solid var(--accent);pointer-events:none}
@@ -93,7 +93,6 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
   #camera{height:36px}
   .reading-options button,#initials{padding-inline:5px}
   #initials{gap:5px}
-  main{touch-action:none}
 }
 @media(max-width:350px){#initials::after{width:9px;height:9px;background:#bbb}#initials[aria-pressed=true]::after{background:var(--accent)}}
 @media(max-height:550px){#selfie{height:80px}#movie{max-height:35dvh}}

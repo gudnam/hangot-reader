@@ -111,7 +111,7 @@ function endPreview() {
 }
 
 initialsButton.onclick = () => {
-  stop()
+  releaseKeys()
   previewOriginal = false
   initialsOnly = !initialsOnly
   initialsButton.setAttribute('aria-pressed', initialsOnly)
@@ -223,6 +223,7 @@ window.addEventListener('keydown', event => {
   if (event.code === 'Space' && initialsOnly && !dialog.open && !event.isComposing &&
       !event.altKey && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
+    spaceHeld = true
     if (!event.repeat && !previewOriginal) {
       previewOriginal = true
       refreshText()
@@ -238,13 +239,21 @@ window.addEventListener('keydown', event => {
   if (held) timer = setTimeout(repeat,350)
 })
 window.addEventListener('keyup', e => {
-  if (e.code === 'Space' && previewOriginal) {
+  if (e.code === 'Space' && spaceHeld) {
+    spaceHeld = false
     e.preventDefault()
-    endPreview()
+    if (!previewTouches.size) endPreview()
   }
   if (e.key === held) stop()
 })
+let spaceHeld = false
+const previewTouches = new Set()
+let directionTouch = null
 function releaseKeys() {
+  spaceHeld = false
+  previewTouches.clear()
+  clearTimeout(directionTouch?.timer)
+  directionTouch = null
   stop()
   endPreview()
 }
@@ -330,21 +339,67 @@ document.addEventListener('paste', event => {
   if (text.trim()) { event.preventDefault(); edit(text) }
 })
 
-// Swipe the page in the direction the text should travel.
+// Assign each finger a role on contact. Only its own release ends that role.
 const readingArea = $('main')
-let touchStart
+function swipeKey(touch, event) {
+  const dx = event.clientX - touch.x, dy = event.clientY - touch.y
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return null
+  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? 'ArrowRight' : 'ArrowLeft'
+  return dy < 0 ? 'ArrowDown' : 'ArrowUp'
+}
+
 readingArea.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch' && e.isPrimary) touchStart = e
+  if (e.pointerType !== 'touch') return
+  const rect = readingArea.getBoundingClientRect()
+  const x = (e.clientX - rect.left) / rect.width
+  const y = (e.clientY - rect.top) / rect.height
+  const key = y < .22 ? 'ArrowUp' : y > .78 ? 'ArrowDown'
+    : x < .33 ? 'ArrowLeft' : x > .67 ? 'ArrowRight' : null
+  readingArea.setPointerCapture(e.pointerId)
+  if (!key && initialsOnly) {
+    previewTouches.add(e.pointerId)
+    if (!previewOriginal) {
+      previewOriginal = true
+      refreshText()
+    }
+    return
+  }
+  if (directionTouch) return
+  const touch = {id:e.pointerId, x:e.clientX, y:e.clientY, key, active:false}
+  directionTouch = touch
+  if (!key) return
+  touch.timer = setTimeout(() => {
+    touch.active = true
+    stop()
+    held = key
+    repeat()
+  }, 300)
 })
-readingArea.addEventListener('pointercancel', () => { touchStart = null })
-readingArea.addEventListener('pointerup', e => {
-  if (touchStart?.pointerId !== e.pointerId) return
-  const dx = e.clientX - touchStart.clientX, dy = e.clientY - touchStart.clientY
-  touchStart = null
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return
-  if (Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 'ArrowRight' : 'ArrowLeft')
-  else move(dy < 0 ? 'ArrowDown' : 'ArrowUp')
+
+readingArea.addEventListener('pointermove', e => {
+  const touch = directionTouch
+  if (touch?.id === e.pointerId && !touch.active && swipeKey(touch, e)) clearTimeout(touch.timer)
 })
+
+function finishTouch(e) {
+  if (previewTouches.delete(e.pointerId)) {
+    if (!previewTouches.size && !spaceHeld) endPreview()
+    return
+  }
+  const touch = directionTouch
+  if (touch?.id !== e.pointerId) return
+  clearTimeout(touch.timer)
+  directionTouch = null
+  if (touch.active) {
+    if (held === touch.key) stop()
+  } else if (e.type === 'pointerup') {
+    const key = swipeKey(touch, e) || touch.key
+    if (key) move(key)
+  }
+}
+for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+  readingArea.addEventListener(type, finishTouch)
+}
 
 restoreReading()
 document.fonts.ready.then(center)
