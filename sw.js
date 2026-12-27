@@ -1,4 +1,4 @@
-const APP_VERSION = 'sample-sha'
+const APP_VERSION = '__APP_VERSION__'
 const CACHE_NAME = 'hangot-reader-' + APP_VERSION
 const APP_ROOT = new URL('./', self.registration.scope)
 const APP_SHELL = [
