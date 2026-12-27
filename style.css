@@ -67,7 +67,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 #camera{width:auto;font-size:15px;padding:0 12px}
 #camera[aria-pressed=true]{background:var(--ink);color:white}
 #camera svg{flex:none}
-#preview{position:fixed;bottom:138px;right:2%;width:clamp(112px,15vw,190px);border-radius:16px;overflow:hidden;background:#171816;box-shadow:0 3px 18px #0002}
+#preview{position:fixed;bottom:138px;left:2%;width:clamp(112px,15vw,190px);border-radius:16px;overflow:hidden;background:#171816;box-shadow:0 3px 18px #0002}
 #selfie{display:block;width:100%;height:clamp(95px,23dvh,240px);object-fit:cover;transform:scaleX(-1)}
 #record{width:100%;border:0;border-radius:0;background:#242620;color:white;font-size:14px;gap:6px;font-variant-numeric:tabular-nums}
 #record::before{content:"";width:12px;height:12px;background:#ff513f;border-radius:50%}
@@ -75,7 +75,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 #record.recording::before{border-radius:2px;background:white}
 #countdown{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#22231df5;color:white;border-radius:50%;width:112px;text-align:center;font:700 68px/112px Reader,sans-serif;box-shadow:0 0 0 4px #ed5038,0 8px 30px #0003;pointer-events:none}
 #cameraNotice:not(:empty){position:fixed;top:20%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;width:max-content;max-width:90%;line-height:1.5}
-#lastClip{position:fixed;right:2%;bottom:91px;height:38px;padding:0 12px;font-size:14px}
+#lastClip{position:fixed;left:2%;bottom:91px;height:38px;padding:0 12px;font-size:14px}
 #review{width:min(460px,94vw);padding:20px}
 #movie{width:100%;max-height:53dvh;background:black;border-radius:12px}
 #review p{font-size:14px;color:#65665e}

@@ -361,8 +361,8 @@ readingArea.addEventListener('pointerdown', e => {
   const rect = readingArea.getBoundingClientRect()
   const x = (e.clientX - rect.left) / rect.width
   const y = (e.clientY - rect.top) / rect.height
-  const key = y < .22 ? 'ArrowUp' : y > .78 ? 'ArrowDown'
-    : x < .33 ? 'ArrowLeft' : x > .67 ? 'ArrowRight' : null
+  const key = x < .33 ? 'ArrowLeft' : x > .67 ? 'ArrowRight'
+    : y < .22 ? 'ArrowUp' : y > .78 ? 'ArrowDown' : null
   readingArea.setPointerCapture(e.pointerId)
   if (!key && initialsOnly) {
     previewTouches.add(e.pointerId)
