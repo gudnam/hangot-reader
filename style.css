@@ -11,6 +11,9 @@ button:disabled{opacity:.4;cursor:default}
 main{position:fixed;inset:env(safe-area-inset-top,0px) 0 92px;overflow:hidden;overflow:clip;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
 #paper,#mark{position:absolute;top:calc(var(--focus-margin) + (100% - 2 * var(--focus-margin)) * var(--focus-ratio, .5));left:50%}
 #paper{pointer-events:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:56px;line-height:1.64;white-space:pre;width:max-content;font-variant-ligatures:none}
+#paper.masked .blank{position:relative;visibility:hidden}
+#paper.masked .blank::after{content:"";visibility:visible;position:absolute;left:10%;right:10%;bottom:.16em;height:.055em;background:#bcbcb4;border-radius:1em}
+#reading-mode[data-mode="initials"],#reading-mode[data-mode="first"]{background:var(--ink);color:white}
 #mark{transform:translate(-50%,-50%);border-radius:.17em;background:#ff713c29;border-bottom:.065em solid var(--accent);pointer-events:none}
 footer,footer *,.camera-dock,.camera-dock *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 footer #height{touch-action:none}
@@ -25,7 +28,7 @@ kbd:nth-child(3),#help span{margin-left:13px}
 .bar button:hover{background:#f7f6f2}
 .bar button[aria-pressed=true]{background:var(--ink);color:white}
 .reading-options{display:flex;align-items:center;gap:3px}
-#edit,#smooth,#clean,#initials{width:84px;padding:0;font-size:15px;white-space:nowrap}
+#edit,#smooth,#clean,#reading-mode{width:84px;padding:0;font-size:15px;white-space:nowrap}
 #minus,#plus{font-size:23px;font-weight:400;min-width:34px;width:34px;padding:0}
 output{width:46px;font-variant-numeric:tabular-nums}
 i{height:24px;width:1px;background:var(--edge);margin:0 9px}
@@ -50,7 +53,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
   .bar{width:min(360px,96vw);flex-wrap:wrap;justify-content:center}
   .motion-divider,#help{display:none}
   .reading-options{width:100%;border-top:1px solid var(--edge);padding-top:4px}
-  #edit,#smooth,#clean,#initials{flex:1 1 0;font-size:14px;height:36px}
+  #edit,#smooth,#clean,#reading-mode{flex:1 1 0;font-size:14px;height:36px}
   #full{min-width:34px;width:34px;height:36px}
   .position-control{flex:1;min-width:0}
   .position-control span{display:none}

@@ -11,9 +11,11 @@ const rateButtons = document.querySelectorAll('[data-rate]')
 const smoothButton = $('#smooth')
 const cleanButton = $('#clean')
 let clean = false
-const initialsButton = $('#initials')
+const modeButton = $('#reading-mode')
+const modes = ['normal', 'initials', 'first']
+const modeLabels = {normal:'일반', initials:'초성', first:'첫말'}
 const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
-let initialsOnly = false
+let readingMode = 'normal'
 let previewOriginal = false
 let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
 let held = '', timer, original = ''
@@ -31,7 +33,8 @@ function restoreSettings() {
     if ([1, 2, 3].includes(saved.rate)) rate = saved.rate
     if (saved.motionMode === 'smooth') motionMode = 'smooth'
     clean = saved.clean === true
-    initialsOnly = saved.initialsOnly === true
+    if (modes.includes(saved.readingMode)) readingMode = saved.readingMode
+    else if (saved.initialsOnly === true) readingMode = 'initials'
     if (Number.isInteger(saved.height) && saved.height >= heightSlider.min && saved.height <= heightSlider.max) {
       heightSlider.value = saved.height
     }
@@ -42,7 +45,7 @@ function restoreSettings() {
 
 function saveSettings() {
   try {
-    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode, initialsOnly, clean}))
+    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode, readingMode, clean}))
   } catch {
     // Reading and adjustments still work when the browser blocks storage.
   }
@@ -95,15 +98,46 @@ function restoreReading() {
   }
 }
 
-function displayText(source) {
-  if (!initialsOnly || previewOriginal) return source
+function toInitials(source) {
   // Each initial covers 21 vowels and 28 possible final consonant states.
   return source.replace(/[가-힣]/g, syllable =>
     initials[Math.floor((syllable.charCodeAt(0) - 0xac00) / (21 * 28))])
 }
 
+// Keep each grapheme in the layout, including variable-width letters and emoji.
+// Whitespace gaps in the navigation offsets mark the start of a new word.
+function renderLine(element, source, positions) {
+  const fragment = document.createDocumentFragment()
+  let previousEnd = 0
+  const cells = positions.map(([start, end], i) => {
+    if (start > previousEnd) fragment.append(source.slice(previousEnd, start))
+    const cell = document.createElement('span')
+    if (i && start === previousEnd) cell.className = 'blank'
+    cell.textContent = source.slice(start, end)
+    fragment.append(cell)
+    previousEnd = end
+    return cell
+  })
+  fragment.append(source.slice(previousEnd))
+  element.append(fragment)
+  return cells
+}
+
 function refreshText() {
-  for (const {node, source} of lines) node.data = displayText(source)
+  paper.classList.toggle('masked', readingMode === 'first' && !previewOriginal)
+  const showInitials = readingMode === 'initials' && !previewOriginal
+  for (const line of lines) {
+    if (line.showingInitials === showInitials) continue
+    const {cells, source, positions} = line
+    line.showingInitials = showInitials
+    const text = showInitials ? toInitials(source) : source
+    for (let i = 0; i < cells.length; i++) {
+      const [start, end] = positions[i]
+      const node = cells[i].firstChild
+      const character = text.slice(start, end)
+      if (node.data !== character) node.data = character
+    }
+  }
   center()
 }
 
@@ -113,11 +147,21 @@ function endPreview() {
   refreshText()
 }
 
-initialsButton.onclick = () => {
+function nextMode() {
+  return modes[(modes.indexOf(readingMode) + 1) % modes.length]
+}
+
+function updateModeButton() {
+  modeButton.textContent = modeLabels[readingMode]
+  modeButton.dataset.mode = readingMode
+  modeButton.title = modeLabels[nextMode()] + ' 모드로 전환'
+  modeButton.setAttribute('aria-label', '현재 모드 ' + modeLabels[readingMode] + ', ' + modeButton.title)
+}
+
+modeButton.onclick = () => {
   releaseKeys()
-  previewOriginal = false
-  initialsOnly = !initialsOnly
-  initialsButton.setAttribute('aria-pressed', initialsOnly)
+  readingMode = nextMode()
+  updateModeButton()
   refreshText()
   saveSettings()
 }
@@ -147,14 +191,15 @@ function load(text, position) {
     const prefixLength = clean ? (raw.match(/^(?:\d+\s*)?(?:○\s*)?/u)[0].length) : 0
     const source = raw.slice(prefixLength).replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     const line = document.createElement('div')
-    const node = document.createTextNode(displayText(source) || '\u200b')
-    line.append(node)
     fragment.append(line)
     const positions = []
     for (const {segment,index} of segmenter.segment(source)) {
       if (/\S/u.test(segment)) positions.push([index,index+segment.length])
     }
-    if (positions.length) lines.push({node,source,positions,offset:count,lineIndex,prefixLength})
+    if (positions.length) {
+      const cells = renderLine(line, source, positions)
+      lines.push({cells,source,positions,offset:count,lineIndex,prefixLength,showingInitials:false})
+    } else line.textContent = source || '\u200b'
     count += positions.length
   }
   paper.replaceChildren(fragment)
@@ -170,7 +215,7 @@ function load(text, position) {
     row = position.row
     column = position.column
   }
-  center()
+  refreshText()
 }
 
 function center({moving = false} = {}) {
@@ -180,10 +225,8 @@ function center({moving = false} = {}) {
     $('progress').value = 0
     return
   }
-  const {node,positions,offset} = lines[row]
-  const [start,end] = positions[column]
-  range.setStart(node,start)
-  range.setEnd(node,end)
+  const {cells,offset} = lines[row]
+  range.selectNodeContents(cells[column])
   // Measure within the paper. Both layers share the same anchor in the reading area.
   const box = range.getBoundingClientRect()
   const origin = paper.getBoundingClientRect()
@@ -253,7 +296,7 @@ function repeat() {
   if (held) timer = setTimeout(repeat, repeatInterval())
 }
 window.addEventListener('keydown', event => {
-  if (event.code === 'Space' && initialsOnly && !dialog.open && !event.isComposing &&
+  if (event.code === 'Space' && readingMode !== 'normal' && !dialog.open && !event.isComposing &&
       !event.altKey && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
     spaceHeld = true
@@ -338,7 +381,7 @@ heightSlider.oninput = () => {
 }
 restoreSettings()
 cleanButton.setAttribute('aria-pressed', clean)
-initialsButton.setAttribute('aria-pressed', initialsOnly)
+updateModeButton()
 updateMotion()
 updateFont()
 updateRate()
@@ -401,7 +444,7 @@ readingArea.addEventListener('pointerdown', e => {
   const key = x < .33 ? 'ArrowLeft' : x > .67 ? 'ArrowRight'
     : y < .22 ? 'ArrowUp' : y > .78 ? 'ArrowDown' : null
   readingArea.setPointerCapture(e.pointerId)
-  if (!key && initialsOnly) {
+  if (!key && readingMode !== 'normal') {
     previewTouches.add(e.pointerId)
     if (!previewOriginal) {
       previewOriginal = true
