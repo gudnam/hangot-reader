@@ -33,15 +33,20 @@
     dock.style.bottom = 'auto'
   }
 
+  let lastTap = null
+  const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
   selfie.addEventListener('pointerdown', event => {
     if (drag || event.button !== 0) return
     event.preventDefault()
     const rect = dock.getBoundingClientRect()
     selfie.setPointerCapture(event.pointerId)
-    drag = {id:event.pointerId, x:event.clientX - rect.left, y:event.clientY - rect.top}
+    drag = {start:event, moved:false, x:event.clientX - rect.left, y:event.clientY - rect.top}
   })
   selfie.addEventListener('pointermove', event => {
-    if (drag?.id !== event.pointerId) return
+    if (drag?.start.pointerId !== event.pointerId) return
+    if (!drag.moved && distance(event, drag.start) < 8) return
+    drag.moved = true
+    lastTap = null
     const space = travel()
     const fraction = (offset, span) => span ? Math.min(1, Math.max(0, offset / span)) : 0
     position = {
@@ -50,10 +55,24 @@
     }
     placePreview(space)
   })
+  selfie.addEventListener('pointerup', event => {
+    if (drag?.start.pointerId !== event.pointerId || drag.moved) return
+    if (event.timeStamp - drag.start.timeStamp > 350 || distance(event, drag.start) >= 8) {
+      lastTap = null
+      return
+    }
+    if (lastTap && event.timeStamp - lastTap.timeStamp <= 350 && distance(event, lastTap) <= 32) {
+      preview.classList.toggle('large')
+      lastTap = null
+    } else {
+      lastTap = event
+    }
+  })
   function finishDrag() {
     if (!drag) return
+    const moved = drag.moved
     drag = null
-    if (position) {
+    if (moved && position) {
       try { localStorage.setItem(positionKey, JSON.stringify(position)) } catch {}
     }
   }
@@ -92,7 +111,9 @@
     stream = null
     selfie.srcObject = null
     finishDrag()
+    lastTap = null
     preview.hidden = true
+    preview.classList.remove('large')
     dock.style.left = dock.style.top = dock.style.bottom = ''
     toggle.removeAttribute('title')
     toggle.setAttribute('aria-label', '카메라 모드')
