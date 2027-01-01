@@ -127,8 +127,10 @@ function renderLine(element, source, positions) {
   return cells
 }
 
-function refreshText() {
+function refreshText({previewOnly = false} = {}) {
   paper.classList.toggle('masked', readingMode === 'first' && !previewOriginal)
+  // First-letter masking preserves layout. Keep any active movement running.
+  if (previewOnly && readingMode === 'first') return
   const showInitials = readingMode === 'initials' && !previewOriginal
   for (const line of lines) {
     if (line.showingInitials === showInitials) continue
@@ -145,10 +147,10 @@ function refreshText() {
   center()
 }
 
-function endPreview() {
-  if (!previewOriginal) return
-  previewOriginal = false
-  refreshText()
+function setPreview(visible) {
+  if (previewOriginal === visible) return
+  previewOriginal = visible
+  refreshText({previewOnly:true})
 }
 
 function nextMode() {
@@ -306,10 +308,7 @@ window.addEventListener('keydown', event => {
       !event.altKey && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
     spaceHeld = true
-    if (!event.repeat && !previewOriginal) {
-      previewOriginal = true
-      refreshText()
-    }
+    if (!event.repeat) setPreview(true)
     return
   }
   if (dialog.open || event.altKey || event.metaKey || event.ctrlKey || !event.key.startsWith('Arrow')) return
@@ -324,7 +323,7 @@ window.addEventListener('keyup', e => {
   if (e.code === 'Space' && spaceHeld) {
     spaceHeld = false
     e.preventDefault()
-    if (!previewTouches.size) endPreview()
+    if (!previewTouches.size) setPreview(false)
   }
   if (e.key === held) stop()
 })
@@ -337,7 +336,7 @@ function releaseKeys() {
   clearTimeout(directionTouch?.timer)
   directionTouch = null
   stop()
-  endPreview()
+  setPreview(false)
 }
 window.addEventListener('blur',releaseKeys)
 document.addEventListener('visibilitychange',releaseKeys)
@@ -474,10 +473,7 @@ readingArea.addEventListener('pointerdown', e => {
   readingArea.setPointerCapture(e.pointerId)
   if (!key && readingMode !== 'normal') {
     previewTouches.add(e.pointerId)
-    if (!previewOriginal) {
-      previewOriginal = true
-      refreshText()
-    }
+    setPreview(true)
     return
   }
   if (directionTouch) return
@@ -499,7 +495,7 @@ readingArea.addEventListener('pointermove', e => {
 
 function finishTouch(e) {
   if (previewTouches.delete(e.pointerId)) {
-    if (!previewTouches.size && !spaceHeld) endPreview()
+    if (!previewTouches.size && !spaceHeld) setPreview(false)
     return
   }
   const touch = directionTouch
