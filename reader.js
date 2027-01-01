@@ -117,7 +117,10 @@ function renderLine(element, source, positions) {
     if (start > previousEnd) fragment.append(source.slice(previousEnd, start))
     const cell = document.createElement('span')
     if (i && start === previousEnd) cell.className = 'blank'
-    cell.textContent = source.slice(start, end)
+    const character = source.slice(start, end)
+    cell.textContent = character
+    const initial = toInitials(character)
+    if (initial !== character) cell.dataset.initial = initial
     fragment.append(cell)
     previousEnd = end
     return cell
@@ -129,22 +132,9 @@ function renderLine(element, source, positions) {
 
 function refreshText({previewOnly = false} = {}) {
   paper.classList.toggle('masked', readingMode === 'first' && !previewOriginal)
-  // First-letter masking preserves layout. Keep any active movement running.
-  if (previewOnly && readingMode === 'first') return
-  const showInitials = readingMode === 'initials' && !previewOriginal
-  for (const line of lines) {
-    if (line.showingInitials === showInitials) continue
-    const {cells, source, positions} = line
-    line.showingInitials = showInitials
-    const text = showInitials ? toInitials(source) : source
-    for (let i = 0; i < cells.length; i++) {
-      const [start, end] = positions[i]
-      const node = cells[i].firstChild
-      const character = text.slice(start, end)
-      if (node.data !== character) node.data = character
-    }
-  }
-  center()
+  paper.classList.toggle('initials', readingMode === 'initials' && !previewOriginal)
+  // Both masks preserve the original layout and any in-flight animation.
+  if (!previewOnly) center()
 }
 
 function setPreview(visible) {
@@ -206,7 +196,7 @@ function load(text, position) {
     }
     if (positions.length) {
       const cells = renderLine(line, source, positions)
-      lines.push({cells,source,positions,offset:count,lineIndex,prefixLength,showingInitials:false})
+      lines.push({cells,source,positions,offset:count,lineIndex,prefixLength})
     } else line.append(source || '\u200b')
     count += positions.length
   }
@@ -263,8 +253,8 @@ function placePaper(x, y, animate) {
       ? {transform: `translate(${x}px, ${y + Math.sign(dy) * font * .55}px)`, opacity: .35}
       : {transform: from, opacity: 1}
     motion = paper.animate([startFrame, {transform: paper.style.transform, opacity: 1}], {
-      duration: repeating ? repeatInterval() : 145,
-      easing: repeating && !jump ? 'linear' : 'cubic-bezier(.2, .65, .3, 1)'
+      duration: repeatInterval(),
+      easing: jump ? 'cubic-bezier(.2, .65, .3, 1)' : 'linear'
     })
   }
 }
@@ -424,15 +414,62 @@ function edit(value) {
   input.select()
 }
 input.oninput = () => { $('#start').disabled = !input.value.trim() }
-$('#edit').onclick = () => edit(original)
+function startReading(text) {
+  $('#paste-notice').textContent = ''
+  releaseKeys()
+  original = text
+  load(original)
+  saveReading()
+}
+
+const editButton = $('#edit')
+let editPress = null
+let quickPaste = false
+let pastePending = false
+editButton.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return
+  editPress = event
+  quickPaste = false
+}
+editButton.onpointercancel = editButton.onpointerleave = () => { editPress = null }
+editButton.onpointerup = event => {
+  if (event.pointerId !== editPress?.pointerId) return
+  quickPaste = event.timeStamp - editPress.timeStamp >= 500 &&
+    Math.hypot(event.clientX - editPress.clientX, event.clientY - editPress.clientY) < 15
+  editPress = null
+}
+// Read directly in the click gesture so Safari can show its paste confirmation.
+editButton.onclick = async event => {
+  const direct = quickPaste && event.detail > 0
+  quickPaste = false
+  if (pastePending) return
+  if (!direct) return edit(original)
+  pastePending = true
+  const session = editorSession
+  try {
+    const text = await navigator.clipboard.readText()
+    if (dialog.open || session !== editorSession) return
+    if (text.trim()) startReading(text)
+    else showPasteNotice('클립보드에 읽을 글이 없어요.')
+  } catch {
+    showPasteNotice('붙여넣지 못했어요. Edit을 짧게 눌러 직접 붙여넣어 주세요.')
+  } finally {
+    pastePending = false
+  }
+}
+let pasteNoticeTimer
+function showPasteNotice(message) {
+  const notice = $('#paste-notice')
+  clearTimeout(pasteNoticeTimer)
+  notice.textContent = message
+  pasteNoticeTimer = setTimeout(() => { notice.textContent = '' }, 3500)
+}
 $('#cancel').onclick = () => dialog.close()
 $('form').onsubmit = event => {
   event.preventDefault()
   if (!input.value.trim()) return
-  original = input.value
   dialog.close()
-  load(original)
-  saveReading()
+  startReading(input.value)
 }
 document.addEventListener('paste', event => {
   if (dialog.open) return

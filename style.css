@@ -11,7 +11,8 @@ button:disabled{opacity:.4;cursor:default}
 main{position:fixed;inset:env(safe-area-inset-top,0px) 0 92px;overflow:hidden;overflow:clip;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-touch-callout:none}
 #paper,#mark{position:absolute;top:calc(var(--focus-margin) + (100% - 2 * var(--focus-margin)) * var(--focus-ratio, .5));left:50%}
 #paper{pointer-events:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:56px;line-height:1.64;white-space:pre;width:max-content;font-variant-ligatures:none}
-#paper.masked .blank{position:relative;visibility:hidden}
+#paper.initials [data-initial],#paper.masked .blank{position:relative;visibility:hidden}
+#paper.initials [data-initial]::after{content:attr(data-initial);visibility:visible;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center}
 #paper.masked .blank::after{content:"";visibility:visible;position:absolute;left:10%;right:10%;bottom:.16em;height:.055em;background:#bcbcb4;border-radius:1em}
 #reading-mode[data-mode="initials"],#reading-mode[data-mode="first"]{background:var(--ink);color:white}
 #mark{transform:translate(-50%,-50%);border-radius:.17em;background:#ff713c29;border-bottom:.065em solid var(--accent);pointer-events:none}
@@ -86,7 +87,7 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
 #record.recording{background:#bd3027}
 #record.recording::before{border-radius:2px;background:white}
 #countdown{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#22231df5;color:white;border-radius:50%;width:112px;text-align:center;font:700 68px/112px Reader,sans-serif;box-shadow:0 0 0 4px #ed5038,0 8px 30px #0003;pointer-events:none}
-#cameraNotice:not(:empty){position:fixed;top:20%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;width:max-content;max-width:90%;line-height:1.5}
+#paste-notice:not(:empty),#cameraNotice:not(:empty){position:fixed;top:20%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;padding:12px 18px;border-radius:12px;width:max-content;max-width:90%;line-height:1.5}
 @media(max-width:1020px){#camera span{display:none}#camera{padding:0;width:40px;min-width:36px}}
 @media(max-width:960px){
   .camera-dock{bottom:124px}

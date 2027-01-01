@@ -23,7 +23,7 @@
     <button id="double-rate" aria-pressed="false">×2</button>
     <i class="motion-divider"></i>
     <div class="reading-options">
-      <button id="edit" aria-label="텍스트 입력">Edit</button>
+      <button id="edit" aria-label="텍스트 입력" title="길게 누르면 붙여넣고 바로 읽기">Edit</button>
       <button id="smooth" aria-pressed="false" title="끄면 바로 이동">부드럽게</button>
       <button id="clean" aria-pressed="false" aria-controls="paper" title="각 줄 앞의 번호, ○ 표시와 뒤따르는 공백 숨기기">깨끗하게</button>
       <button type="button" id="reading-mode" aria-controls="paper" title="읽기 모드 변경">일반</button>
@@ -48,6 +48,7 @@
   <button id="camera" aria-controls="preview" aria-label="카메라 모드" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>카메라</span></button>
 </div>
 <div id="countdown" hidden role="status" aria-label="1초 후 녹화 시작">1</div>
+<div id="paste-notice" role="status"></div>
 <div id="cameraNotice" role="status"></div>
 <script src="reader.js?v=__APP_VERSION__"></script>
 <script src="camera.js?v=__APP_VERSION__"></script>
