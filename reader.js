@@ -21,7 +21,8 @@ let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
 let held = '', timer, original = ''
 let canSavePosition = false
 let motionMode = 'instant', motion, repeating = false
-const repeatInterval = () => 250 / rate
+// Slow and brisk reading presets, in milliseconds per character.
+const repeatInterval = () => rate === 2 ? 190 : 280
 
 function restoreSettings() {
   try {

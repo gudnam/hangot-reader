@@ -92,3 +92,6 @@ form div{justify-content:flex-end;gap:10px;margin-top:20px}
   .camera-dock{bottom:124px}
 }
 @media(max-height:550px){#selfie{height:80px}}
+@media(hover:hover) and (pointer:fine){
+  #preview[hidden] + #camera{position:fixed;left:0;bottom:128px;width:min(240px,40vw);height:144px;border-radius:0}
+}
