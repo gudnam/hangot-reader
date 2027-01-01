@@ -244,8 +244,9 @@ function center({moving = false} = {}) {
 }
 
 function placePaper(x, y, animate) {
-  // Read the visible position before cancelling an interrupted step.
-  const from = animate ? getComputedStyle(paper).transform : null
+  // The inline transform holds the last target even if the compositor is behind.
+  // Only interrupted single steps need the currently visible position.
+  const from = animate && !repeating ? getComputedStyle(paper).transform : paper.style.transform
   motion?.cancel()
   motion = null
   paper.style.transform = `translate(${x}px, ${y}px)`
