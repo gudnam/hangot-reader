@@ -94,14 +94,21 @@
     finishDrag()
     preview.hidden = true
     dock.style.left = dock.style.top = dock.style.bottom = ''
-    toggle.title = '카메라 모드'
-    toggle.setAttribute('aria-label', toggle.title)
+    toggle.removeAttribute('title')
+    toggle.setAttribute('aria-label', '카메라 모드')
     toggle.setAttribute('aria-pressed', 'false')
     notice('')
   }
 
-  toggle.onclick = async () => {
-    if (toggle.getAttribute('aria-pressed') === 'true') return disconnect()
+  let lastClick = -Infinity
+  toggle.onclick = async event => {
+    if (!preview.hidden) return disconnect()
+    if (event.timeStamp - lastClick > 350) {
+      lastClick = event.timeStamp
+      return
+    }
+    lastClick = -Infinity
+    if (toggle.getAttribute('aria-pressed') === 'true') return
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
       return notice('카메라 녹화를 지원하는 브라우저에서 HTTPS 주소로 열어 주세요.')
     }

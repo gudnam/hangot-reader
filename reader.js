@@ -7,7 +7,7 @@ const textKey = 'hangot.reader.text'
 const positionKey = 'hangot.reader.position'
 const saveStatus = $('#save-status')
 const heightSlider = $('#height')
-const rateButtons = document.querySelectorAll('[data-rate]')
+const rateButton = $('#double-rate')
 const smoothButton = $('#smooth')
 const cleanButton = $('#clean')
 let clean = false
@@ -30,7 +30,7 @@ function restoreSettings() {
     if (Number.isInteger(saved.font) && saved.font >= 24 && saved.font <= 112 && saved.font % 4 === 0) {
       font = saved.font
     }
-    if ([1, 2, 3].includes(saved.rate)) rate = saved.rate
+    if (saved.rate === 2) rate = 2
     if (saved.motionMode === 'smooth') motionMode = 'smooth'
     clean = saved.clean === true
     if (modes.includes(saved.readingMode)) readingMode = saved.readingMode
@@ -38,6 +38,7 @@ function restoreSettings() {
     if (Number.isInteger(saved.height) && saved.height >= heightSlider.min && saved.height <= heightSlider.max) {
       heightSlider.value = saved.height
     }
+    if (saved.rate === 3) localStorage.setItem(settingsKey, JSON.stringify({...saved, rate:1}))
   } catch {
     // Keep the defaults if storage is unavailable or the saved data is unreadable.
   }
@@ -81,6 +82,8 @@ window.addEventListener('storage', event => {
   }
 })
 
+const sample = '창가에 햇살이 머물고\n커피 향이 방 안에 번진다.\n한 글자씩 천천히 읽다 보면\n어느새 마음이 고요해진다.\n오늘은 조금 느려도 좋다.'
+
 function restoreReading() {
   let position
   try {
@@ -94,7 +97,7 @@ function restoreReading() {
     load(original, position)
   } else {
     original = ''
-    load('창가에 햇살이 머물고\n커피 향이 방 안에 번진다.\n한 글자씩 천천히 읽다 보면\n어느새 마음이 고요해진다.\n오늘은 조금 느려도 좋다.', {row: 2, column: 4})
+    load(sample, {row: 2, column: 4})
   }
 }
 
@@ -177,7 +180,7 @@ cleanButton.onclick = () => {
   releaseKeys()
   clean = !clean
   cleanButton.setAttribute('aria-pressed', clean)
-  if (original) load(original, bookmark())
+  load(original || sample, bookmark())
   saveSettings()
   savePosition()
 }
@@ -188,9 +191,11 @@ function load(text, position) {
   count = row = column = 0
   for (const [lineIndex, raw] of text.split(/\r\n?|\n/).entries()) {
     // Compose decomposed Hangul before indexing so each initial keeps the same offsets.
-    const prefixLength = clean ? (raw.match(/^(?:\d+\s*)?(?:○\s*)?/u)[0].length) : 0
+    const prefix = raw.match(/^\s*(?:\d+\s*(?:○\s*)?|○\s*)/u)?.[0] || ''
+    const prefixLength = prefix.length
     const source = raw.slice(prefixLength).replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     const line = document.createElement('div')
+    if (!clean) line.append(prefix)
     fragment.append(line)
     const positions = []
     for (const {segment,index} of segmenter.segment(source)) {
@@ -199,7 +204,7 @@ function load(text, position) {
     if (positions.length) {
       const cells = renderLine(line, source, positions)
       lines.push({cells,source,positions,offset:count,lineIndex,prefixLength,showingInitials:false})
-    } else line.textContent = source || '\u200b'
+    } else line.append(source || '\u200b')
     count += positions.length
   }
   paper.replaceChildren(fragment)
@@ -264,8 +269,7 @@ function move(key) {
   if (!lines.length) return stop()
   if (key === 'ArrowRight') {
     if (column+1 < lines[row].positions.length) column++
-    else if (row+1 < lines.length) { row++; column = 0 }
-    else return stop()
+    else { row = (row + 1) % lines.length; column = 0 }
   } else if (key === 'ArrowLeft') {
     if (column) column--
     else if (row) column = lines[--row].positions.length-1
@@ -347,16 +351,12 @@ smoothButton.onclick = () => {
   saveSettings()
 }
 function updateRate() {
-  for (const button of rateButtons) {
-    button.setAttribute('aria-pressed', Number(button.dataset.rate) === rate)
-  }
+  rateButton.setAttribute('aria-pressed', rate === 2)
 }
-for (const button of rateButtons) {
-  button.onclick = () => {
-    rate = Number(button.dataset.rate)
-    updateRate()
-    saveSettings()
-  }
+rateButton.onclick = () => {
+  rate = rate === 1 ? 2 : 1
+  updateRate()
+  saveSettings()
 }
 function updateFont() {
   $('main').style.setProperty('--focus-margin', (font * .56 + 6) + 'px')
@@ -389,7 +389,33 @@ updateHeight()
 $('#full').hidden = !document.fullscreenEnabled
 $('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
 
+const pasteButton = $('#paste')
+const pasteStatus = $('#paste-status')
+let editorSession = 0
+dialog.addEventListener('close', () => { editorSession++ })
+pasteButton.onclick = async () => {
+  const session = editorSession
+  const {selectionStart:start, selectionEnd:end, selectionDirection:direction} = input
+  pasteButton.disabled = true
+  pasteStatus.textContent = ''
+  try {
+    const text = await navigator.clipboard.readText()
+    if (!dialog.open || session !== editorSession) return
+    if (!text) throw new Error('Empty clipboard')
+    input.setRangeText(text, start, end, 'end')
+    input.oninput()
+    input.focus()
+  } catch {
+    if (!dialog.open || session !== editorSession) return
+    input.focus()
+    input.setSelectionRange(start, end, direction)
+    pasteStatus.textContent = '클립보드를 읽을 수 없어요. 입력란에서 직접 붙여넣어 주세요.'
+  } finally {
+    pasteButton.disabled = false
+  }
+}
 function edit(value) {
+  pasteStatus.textContent = ''
   releaseKeys()
   input.value = value
   input.oninput()

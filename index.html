@@ -20,7 +20,7 @@
     <i></i>
     <label class="position-control"><span>시선 높이</span><input id="height" type="range" min="0" max="85" value="50" aria-label="시선 고정 높이" title="시선 고정 높이"></label>
     <i></i>
-    <button data-rate="1" aria-pressed="true">×1</button><button data-rate="2" aria-pressed="false">×2</button><button data-rate="3" aria-pressed="false">×3</button>
+    <button id="double-rate" aria-pressed="false">×2</button>
     <i class="motion-divider"></i>
     <div class="reading-options">
       <button id="edit" aria-label="텍스트 입력">Edit</button>
@@ -34,7 +34,8 @@
 <aside><span id="label"></span><progress value="0" max="1"></progress></aside>
 <dialog id="editor">
   <form>
-    <h2>텍스트 입력</h2>
+    <header><h2>텍스트 입력</h2><button type="button" id="paste">붙여넣기</button></header>
+    <p id="paste-status" role="status"></p>
     <textarea aria-label="읽을 글" placeholder="여기에 읽고 싶은 글을 붙여넣으세요." autofocus></textarea>
     <div><button type="button" id="cancel">취소</button><button id="start">읽기 시작</button></div>
   </form>
@@ -44,7 +45,7 @@
     <video id="selfie" muted playsinline autoplay></video>
     <button id="record" aria-keyshortcuts="Control+Space" title="녹화 시작 및 중지 (Ctrl + Space)" disabled>녹화</button>
   </section>
-  <button id="camera" aria-controls="preview" aria-label="카메라 모드" aria-pressed="false" title="카메라 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>카메라</span></button>
+  <button id="camera" aria-controls="preview" aria-label="카메라 모드" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>카메라</span></button>
 </div>
 <div id="countdown" hidden role="status" aria-label="1초 후 녹화 시작">1</div>
 <div id="cameraNotice" role="status"></div>
