@@ -14,9 +14,10 @@ let previewOriginal = false
 let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
 let held = '', timer, original = ''
 let canSavePosition = false
-let motion, repeating = false
+let motion, frame, repeating = false
+let paperX = 0, paperY = 0
 // Slow and brisk reading presets, in milliseconds per character.
-const repeatInterval = () => rate === 2 ? 190 : 280
+const repeatInterval = () => rate === 2 ? 170 : 280
 
 function restoreSettings() {
   try {
@@ -204,26 +205,47 @@ function center({moving = false} = {}) {
   $('progress').value = (offset+column+1)/count
 }
 
-function placePaper(x, y, animate) {
-  // The inline transform holds the last target even if the compositor is behind.
-  // Only interrupted single steps need the currently visible position.
-  const from = animate && !repeating ? getComputedStyle(paper).transform : paper.style.transform
-  motion?.cancel()
-  motion = null
+function paintPaper(x, y, opacity = 1) {
+  paperX = x
+  paperY = y
   paper.style.transform = `translate(${x}px, ${y}px)`
-  if (animate) {
-    const current = new DOMMatrix(from)
-    const dx = current.m41 - x
-    const dy = current.m42 - y
-    const jump = Math.abs(dx) > font * 4 || Math.abs(dy) > font * 3
-    // A long line can be many screens wide. Bring the new line in locally.
-    const startFrame = jump
-      ? {transform: `translate(${x}px, ${y + Math.sign(dy) * font * .55}px)`, opacity: .35}
-      : {transform: from, opacity: 1}
-    motion = paper.animate([startFrame, {transform: paper.style.transform, opacity: 1}], {
-      duration: repeatInterval(),
-      easing: jump ? 'cubic-bezier(.2, .65, .3, 1)' : 'linear'
-    })
+  paper.style.opacity = opacity
+}
+
+function placePaper(x, y, animate) {
+  if (!animate) {
+    paintPaper(x, y)
+    if (motion) Object.assign(motion, {x, y, fromX:x, fromY:y, jump:false})
+    return
+  }
+  // Repeats start at the preceding target. Interrupted taps start where painted.
+  const fromX = repeating && motion ? motion.x : paperX
+  const fromY = repeating && motion ? motion.y : paperY
+  const jump = Math.abs(fromX - x) > font * 4 || Math.abs(fromY - y) > font * 3
+  motion = {
+    x, y, jump, start:performance.now(), duration:repeatInterval(),
+    fromX:jump ? x : fromX,
+    fromY:jump ? y + Math.sign(fromY - y) * font * .55 : fromY
+  }
+  if (!frame) frame = requestAnimationFrame(animatePaper)
+}
+
+function animatePaper(now) {
+  const end = motion.start + motion.duration
+  if (now >= end && repeating) {
+    move(held)
+    // Carry sub-frame time into the next letter, without skipping after a stall.
+    if (repeating) motion.start = now - end < motion.duration ? end : now
+  }
+  const {x, y, fromX, fromY, start, duration, jump} = motion
+  const t = Math.max(0, Math.min(1, (now - start) / duration))
+  const progress = jump ? 1 - (1 - t) ** 3 : t
+  paintPaper(fromX + (x - fromX) * progress, fromY + (y - fromY) * progress,
+    jump ? .35 + .65 * progress : 1)
+  if (t < 1) frame = requestAnimationFrame(animatePaper)
+  else {
+    frame = null
+    motion = null
   }
 }
 
@@ -250,16 +272,20 @@ function stop() {
   clearTimeout(timer)
   held = ''
   // On release, finish only the current repeat without coasting to another letter.
-  if (repeating && motion?.playState === 'running') {
-    const remaining = motion.effect.getTiming().duration - motion.currentTime
-    if (remaining > 70) motion.updatePlaybackRate(remaining / 70)
+  if (repeating && motion) {
+    const now = performance.now()
+    const remaining = motion.start + motion.duration - now
+    if (remaining > 70) {
+      // Preserve the current progress while shortening the remaining time.
+      motion.duration *= 70 / remaining
+      motion.start = now + 70 - motion.duration
+    }
   }
   repeating = false
 }
 function repeat() {
   repeating = true
   move(held)
-  if (held) timer = setTimeout(repeat, repeatInterval())
 }
 window.addEventListener('keydown', event => {
   if (event.code === 'Space' && (options.initials || options.first) && !dialog.open && !event.isComposing &&
@@ -472,7 +498,7 @@ readingArea.addEventListener('pointerdown', e => {
   const x = (e.clientX - rect.left) / rect.width
   const y = (e.clientY - rect.top) / rect.height
   const key = x < .33 ? 'ArrowLeft' : x > .67 ? 'ArrowRight'
-    : y < .15 ? 'ArrowUp' : y > .85 ? 'ArrowDown' : null
+    : y < .075 ? 'ArrowUp' : y > .925 ? 'ArrowDown' : null
   readingArea.setPointerCapture(e.pointerId)
   if (!key && (options.initials || options.first)) {
     previewTouches.add(e.pointerId)
