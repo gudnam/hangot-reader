@@ -215,15 +215,32 @@ function paintPaper(x, y, opacity = 1) {
 function placePaper(x, y, animate) {
   if (!animate) {
     paintPaper(x, y)
-    if (motion) Object.assign(motion, {x, y, fromX:x, fromY:y, jump:false})
+    if (motion) Object.assign(motion, {x, y, fromX:x, fromY:y, jump:false, speedX:0, speedY:0})
     return
   }
   // Repeats start at the preceding target. Interrupted taps start where painted.
   const fromX = repeating && motion ? motion.x : paperX
   const fromY = repeating && motion ? motion.y : paperY
-  const jump = Math.abs(fromX - x) > font * 4 || Math.abs(fromY - y) > font * 3
+  // Detect line jumps from consecutive targets, not the distance queued by taps.
+  const dx = x - (motion?.x ?? fromX)
+  const dy = y - (motion?.y ?? fromY)
+  const jump = Math.abs(dx) > font * 4 || Math.abs(dy) > font * 3
+  const duration = repeatInterval()
+  let start = performance.now()
+  let slope = null
+  if (!repeating && motion && !jump && !motion.jump) {
+    // Project the last painted velocity onto the new path. A bounded Hermite
+    // slope keeps the curve monotone and brings it to rest at the final target.
+    const vx = x - fromX, vy = y - fromY
+    const distance2 = vx * vx + vy * vy
+    if (distance2) {
+      const speed = (motion.speedX * vx + motion.speedY * vy) / distance2
+      slope = Math.max(0, Math.min(3, speed * duration))
+      start = motion.paintedAt
+    }
+  }
   motion = {
-    x, y, jump, start:performance.now(), duration:repeatInterval(),
+    x, y, jump, start, duration, slope, paintedAt:start, speedX:0, speedY:0,
     fromX:jump ? x : fromX,
     fromY:jump ? y + Math.sign(fromY - y) * font * .55 : fromY
   }
@@ -239,7 +256,18 @@ function animatePaper(now) {
   }
   const {x, y, fromX, fromY, start, duration, jump} = motion
   const t = Math.max(0, Math.min(1, (now - start) / duration))
-  const progress = jump ? 1 - (1 - t) ** 3 : t
+  const {slope} = motion
+  let progress = jump ? 1 - (1 - t) ** 3 : t
+  if (!repeating && !jump) {
+    let derivative = 1
+    if (slope !== null) {
+      progress = t * t * (3 - 2 * t) + slope * t * (1 - t) ** 2
+      derivative = (1 - t) * (6 * t + slope * (1 - 3 * t))
+    }
+    motion.speedX = (x - fromX) * derivative / duration
+    motion.speedY = (y - fromY) * derivative / duration
+    motion.paintedAt = now
+  }
   paintPaper(fromX + (x - fromX) * progress, fromY + (y - fromY) * progress,
     jump ? .35 + .65 * progress : 1)
   if (t < 1) frame = requestAnimationFrame(animatePaper)
