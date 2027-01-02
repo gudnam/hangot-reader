@@ -33,16 +33,23 @@
     dock.style.bottom = 'auto'
   }
 
+  const sizeKey = 'hangot.reader.previewLarge'
+  let large = false
+  try { large = localStorage.getItem(sizeKey) === 'true' } catch {}
+  const viewfinder = $('#viewfinder')
+  // Keep native video and page zoom gestures off the preview surface only.
+  viewfinder.addEventListener('touchstart', event => event.preventDefault(), {passive:false})
+  viewfinder.addEventListener('dblclick', event => event.preventDefault())
   let lastTap = null
   const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
-  selfie.addEventListener('pointerdown', event => {
+  viewfinder.addEventListener('pointerdown', event => {
     if (drag || event.button !== 0) return
     event.preventDefault()
     const rect = dock.getBoundingClientRect()
-    selfie.setPointerCapture(event.pointerId)
+    viewfinder.setPointerCapture(event.pointerId)
     drag = {start:event, moved:false, x:event.clientX - rect.left, y:event.clientY - rect.top}
   })
-  selfie.addEventListener('pointermove', event => {
+  viewfinder.addEventListener('pointermove', event => {
     if (drag?.start.pointerId !== event.pointerId) return
     if (!drag.moved && distance(event, drag.start) < 8) return
     drag.moved = true
@@ -55,14 +62,15 @@
     }
     placePreview(space)
   })
-  selfie.addEventListener('pointerup', event => {
+  viewfinder.addEventListener('pointerup', event => {
     if (drag?.start.pointerId !== event.pointerId || drag.moved) return
     if (event.timeStamp - drag.start.timeStamp > 350 || distance(event, drag.start) >= 8) {
       lastTap = null
       return
     }
     if (lastTap && event.timeStamp - lastTap.timeStamp <= 350 && distance(event, lastTap) <= 32) {
-      preview.classList.toggle('large')
+      large = preview.classList.toggle('large')
+      try { localStorage.setItem(sizeKey, String(large)) } catch {}
       lastTap = null
     } else {
       lastTap = event
@@ -76,8 +84,8 @@
       try { localStorage.setItem(positionKey, JSON.stringify(position)) } catch {}
     }
   }
-  selfie.addEventListener('lostpointercapture', finishDrag)
-  selfie.addEventListener('contextmenu', event => event.preventDefault())
+  viewfinder.addEventListener('lostpointercapture', finishDrag)
+  viewfinder.addEventListener('contextmenu', event => event.preventDefault())
   window.addEventListener('resize', () => placePreview())
   const layoutObserver = new ResizeObserver(() => placePreview())
   layoutObserver.observe(panel)
@@ -151,6 +159,7 @@
       }
       toggle.title = '카메라 끄기'
       toggle.setAttribute('aria-label', toggle.title)
+      preview.classList.toggle('large', large)
       preview.hidden = false
       placePreview()
       selfie.muted = true

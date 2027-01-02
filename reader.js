@@ -8,19 +8,13 @@ const positionKey = 'hangot.reader.position'
 const saveStatus = $('#save-status')
 const heightSlider = $('#height')
 const rateButton = $('#double-rate')
-const smoothButton = $('#smooth')
-const cleanButton = $('#clean')
-let clean = false
-const modeButton = $('#reading-mode')
-const modes = ['normal', 'initials', 'first']
-const modeLabels = {normal:'일반', initials:'초성', first:'첫말'}
+const options = {initials:false, first:false, forward:false}
 const initials = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
-let readingMode = 'normal'
 let previewOriginal = false
 let lines = [], row = 0, column = 0, font = 56, rate = 1, count = 0
 let held = '', timer, original = ''
 let canSavePosition = false
-let motionMode = 'instant', motion, repeating = false
+let motion, repeating = false
 // Slow and brisk reading presets, in milliseconds per character.
 const repeatInterval = () => rate === 2 ? 190 : 280
 
@@ -32,14 +26,16 @@ function restoreSettings() {
       font = saved.font
     }
     if (saved.rate === 2) rate = 2
-    if (saved.motionMode === 'smooth') motionMode = 'smooth'
-    clean = saved.clean === true
-    if (modes.includes(saved.readingMode)) readingMode = saved.readingMode
-    else if (saved.initialsOnly === true) readingMode = 'initials'
+    if (saved.options) {
+      for (const key of Object.keys(options)) options[key] = saved.options[key] === true
+    } else {
+      options.initials = saved.readingMode === 'initials' || (!saved.readingMode && saved.initialsOnly === true)
+      options.first = saved.readingMode === 'first'
+    }
     if (Number.isInteger(saved.height) && saved.height >= heightSlider.min && saved.height <= heightSlider.max) {
       heightSlider.value = saved.height
     }
-    if (saved.rate === 3) localStorage.setItem(settingsKey, JSON.stringify({...saved, rate:1}))
+    if (!saved.options || saved.rate === 3) saveSettings()
   } catch {
     // Keep the defaults if storage is unavailable or the saved data is unreadable.
   }
@@ -47,7 +43,7 @@ function restoreSettings() {
 
 function saveSettings() {
   try {
-    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, motionMode, readingMode, clean}))
+    localStorage.setItem(settingsKey, JSON.stringify({font, height: heightSlider.valueAsNumber, rate, options}))
   } catch {
     // Reading and adjustments still work when the browser blocks storage.
   }
@@ -131,8 +127,8 @@ function renderLine(element, source, positions) {
 }
 
 function refreshText({previewOnly = false} = {}) {
-  paper.classList.toggle('masked', readingMode === 'first' && !previewOriginal)
-  paper.classList.toggle('initials', readingMode === 'initials' && !previewOriginal)
+  paper.classList.toggle('masked', options.first && !previewOriginal)
+  paper.classList.toggle('initials', options.initials && !previewOriginal)
   // Both masks preserve the original layout and any in-flight animation.
   if (!previewOnly) center()
 }
@@ -143,39 +139,11 @@ function setPreview(visible) {
   refreshText({previewOnly:true})
 }
 
-function nextMode() {
-  return modes[(modes.indexOf(readingMode) + 1) % modes.length]
-}
-
-function updateModeButton() {
-  modeButton.textContent = modeLabels[readingMode]
-  modeButton.dataset.mode = readingMode
-  modeButton.title = modeLabels[nextMode()] + ' 모드로 전환'
-  modeButton.setAttribute('aria-label', '현재 모드 ' + modeLabels[readingMode] + ', ' + modeButton.title)
-}
-
-modeButton.onclick = () => {
-  releaseKeys()
-  readingMode = nextMode()
-  updateModeButton()
-  refreshText()
-  saveSettings()
-}
-
 // Anchor to the original line and character even when a number-only line disappears.
 function bookmark() {
   const current = lines[row]
   if (!current) return null
   return {lineIndex:current.lineIndex, index:current.prefixLength + current.positions[column][0]}
-}
-
-cleanButton.onclick = () => {
-  releaseKeys()
-  clean = !clean
-  cleanButton.setAttribute('aria-pressed', clean)
-  load(original || sample, bookmark())
-  saveSettings()
-  savePosition()
 }
 
 function load(text, position) {
@@ -188,7 +156,7 @@ function load(text, position) {
     const prefixLength = prefix.length
     const source = raw.slice(prefixLength).replace(/\p{Script=Hangul}+/gu, run => run.normalize('NFC'))
     const line = document.createElement('div')
-    if (!clean) line.append(prefix)
+    line.append(prefix)
     fragment.append(line)
     const positions = []
     for (const {segment,index} of segmenter.segment(source)) {
@@ -230,7 +198,7 @@ function center({moving = false} = {}) {
   const origin = paper.getBoundingClientRect()
   const x = origin.left - box.left - box.width/2
   const y = origin.top - box.top - box.height/2
-  placePaper(x, y, moving && motionMode === 'smooth')
+  placePaper(x, y, moving)
   mark.style.cssText = 'width:'+Math.max(box.width,font*.32)+'px;height:'+font*1.12+'px;font-size:'+font+'px'
   $('#label').textContent = (original ? '' : '예시 · ') + (row+1)+' / '+lines.length+'줄'
   $('progress').value = (offset+column+1)/count
@@ -261,7 +229,7 @@ function placePaper(x, y, animate) {
 
 function move(key) {
   if (!lines.length) return stop()
-  if (key === 'ArrowRight') {
+  if (key === 'ArrowRight' || (options.forward && key === 'ArrowLeft')) {
     if (column+1 < lines[row].positions.length) column++
     else { row = (row + 1) % lines.length; column = 0 }
   } else if (key === 'ArrowLeft') {
@@ -294,7 +262,7 @@ function repeat() {
   if (held) timer = setTimeout(repeat, repeatInterval())
 }
 window.addEventListener('keydown', event => {
-  if (event.code === 'Space' && readingMode !== 'normal' && !dialog.open && !event.isComposing &&
+  if (event.code === 'Space' && (options.initials || options.first) && !dialog.open && !event.isComposing &&
       !event.altKey && !event.ctrlKey && !event.metaKey) {
     event.preventDefault()
     spaceHeld = true
@@ -332,15 +300,6 @@ window.addEventListener('blur',releaseKeys)
 document.addEventListener('visibilitychange',releaseKeys)
 window.addEventListener('resize',center)
 
-function updateMotion() {
-  smoothButton.setAttribute('aria-pressed', motionMode === 'smooth')
-}
-smoothButton.onclick = () => {
-  motionMode = motionMode === 'instant' ? 'smooth' : 'instant'
-  if (motionMode === 'instant') motion?.cancel()
-  updateMotion()
-  saveSettings()
-}
 function updateRate() {
   rateButton.setAttribute('aria-pressed', rate === 2)
 }
@@ -371,9 +330,16 @@ heightSlider.oninput = () => {
   saveSettings()
 }
 restoreSettings()
-cleanButton.setAttribute('aria-pressed', clean)
-updateModeButton()
-updateMotion()
+for (const key of Object.keys(options)) {
+  const button = $('#' + key)
+  button.setAttribute('aria-pressed', options[key])
+  button.onclick = () => {
+    options[key] = !options[key]
+    button.setAttribute('aria-pressed', options[key])
+    refreshText({previewOnly:true})
+    saveSettings()
+  }
+}
 updateFont()
 updateRate()
 updateHeight()
@@ -506,9 +472,9 @@ readingArea.addEventListener('pointerdown', e => {
   const x = (e.clientX - rect.left) / rect.width
   const y = (e.clientY - rect.top) / rect.height
   const key = x < .33 ? 'ArrowLeft' : x > .67 ? 'ArrowRight'
-    : y < .22 ? 'ArrowUp' : y > .78 ? 'ArrowDown' : null
+    : y < .15 ? 'ArrowUp' : y > .85 ? 'ArrowDown' : null
   readingArea.setPointerCapture(e.pointerId)
-  if (!key && readingMode !== 'normal') {
+  if (!key && (options.initials || options.first)) {
     previewTouches.add(e.pointerId)
     setPreview(true)
     return

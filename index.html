@@ -24,9 +24,9 @@
     <i class="motion-divider"></i>
     <div class="reading-options">
       <button id="edit" aria-label="텍스트 입력" title="길게 누르면 붙여넣고 바로 읽기">Edit</button>
-      <button id="smooth" aria-pressed="false" title="끄면 바로 이동">부드럽게</button>
-      <button id="clean" aria-pressed="false" aria-controls="paper" title="각 줄 앞의 번호, ○ 표시와 뒤따르는 공백 숨기기">깨끗하게</button>
-      <button type="button" id="reading-mode" aria-controls="paper" title="읽기 모드 변경">일반</button>
+      <button id="initials" aria-pressed="false">초성</button>
+      <button id="first" aria-pressed="false">첫말</button>
+      <button id="forward" aria-pressed="false" title="왼쪽과 오른쪽 모두 다음 글자로 이동">좌우읽기</button>
       <button id="full" aria-label="전체 화면 전환" title="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
     </div>
   </div>
@@ -42,7 +42,7 @@
 </dialog>
 <div class="camera-dock">
   <section id="preview" hidden aria-label="셀카 미리보기">
-    <video id="selfie" muted playsinline autoplay></video>
+    <div id="viewfinder"><video id="selfie" muted playsinline autoplay></video></div>
     <button id="record" aria-keyshortcuts="Control+Space" title="녹화 시작 및 중지 (Ctrl + Space)" disabled>녹화</button>
   </section>
   <button id="camera" aria-controls="preview" aria-label="카메라 모드" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4"/></svg><span>카메라</span></button>
